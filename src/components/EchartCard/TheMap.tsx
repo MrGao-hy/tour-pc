@@ -34,8 +34,14 @@ const TheMap = (): React.ReactElement => {
     const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
     // 常量配置
-    const LAYOUT_SIZE = "100%"
-    const ZOOM = "1.1"
+
+    // 根据当前地图坐标范围动态计算柱状体高度偏移量，避免市/县级偏移过大
+    const getBarOffset = (ratio: number) => {
+        if (geoCoordMap.length < 2) return ratio
+        const lats = geoCoordMap.filter(gc => gc.center).map(gc => gc.center[1])
+        const latRange = Math.max(...lats) - Math.min(...lats)
+        return latRange * ratio || ratio
+    }
 
     const convertData = (data: Partial<ToolTipDataVo>[]) => {
         return data
@@ -72,7 +78,7 @@ const TheMap = (): React.ReactElement => {
                             geoCoordinate.center,
                             [
                                 geoCoordinate.center[0],
-                                geoCoordinate.center[1] + 1.5,
+                                geoCoordinate.center[1] + getBarOffset(0.04),
                             ],
                         ],
                     }
@@ -92,7 +98,7 @@ const TheMap = (): React.ReactElement => {
                 if (geoCoordinate) {
                     return [
                         geoCoordinate.center[0],
-                        geoCoordinate.center[1] + 2,
+                        geoCoordinate.center[1] + getBarOffset(0.06),
                         item,
                     ]
                 }
@@ -143,12 +149,11 @@ const TheMap = (): React.ReactElement => {
             throw error
         }
     }
-    // 移除getJSON函数，直接在createMapData中使用queryChinaMapApi
 
     // 接口获取数据
-    const queryCount = async () => {
+    const queryCount = async (name?: string) => {
         try {
-            const res = await queryCityCountApi()
+            const res = await queryCityCountApi(name)
             setToolTipData(res)
         } catch (error) {
             console.error("获取城市数据失败:", error)
@@ -220,7 +225,7 @@ const TheMap = (): React.ReactElement => {
         const { code, name } = currentMap[currentMap.length - 1]
         if (currentMap.length > 1) {
             createMapData(name, code).then(() => {
-                setToolTipData([])
+                queryCount(name)
             })
         } else {
             initializeMap().then()
@@ -239,10 +244,9 @@ const TheMap = (): React.ReactElement => {
         map: currentMap[currentMap.length - 1].name,
         zlevel,
         aspectScale: 1,
-        zoom: ZOOM,
         layoutCenter: ["50%", centerY],
-        layoutSize: LAYOUT_SIZE,
-        roam: false,
+        layoutSize: "100%",
+        roam: true,
         silent: true,
         itemStyle: {
             normal: {
@@ -268,7 +272,6 @@ const TheMap = (): React.ReactElement => {
         const tooltipFormatter = (params: any) => {
             if (!toolTipData.length) return ""
 
-            // 优化tooltip格式化逻辑
             const data = toolTipData.find(item => item.name === params.name)
             return data ? `${data.name}：${data.value}` : ""
         }
@@ -298,12 +301,11 @@ const TheMap = (): React.ReactElement => {
             },
             geo: [
                 {
-                    layoutCenter: ["50%", "50%"], //位置
-                    layoutSize: LAYOUT_SIZE, //大小
+                    layoutCenter: ["50%", "50%"],
+                    layoutSize: "100%",
                     show: true,
                     map: currentMap[currentMap.length - 1].name,
-                    roam: false,
-                    zoom: ZOOM,
+                    roam: true,
                     aspectScale: 1,
                     label: {
                         normal: {
@@ -336,14 +338,14 @@ const TheMap = (): React.ReactElement => {
                                 colorStops: [
                                     {
                                         offset: 0,
-                                        color: "rgba(3,27,78,0.75)", // 0% 处的颜色
+                                        color: "rgba(3,27,78,0.75)",
                                     },
                                     {
                                         offset: 1,
-                                        color: "rgba(58,149,253,0.75)", // 50% 处的颜色
+                                        color: "rgba(58,149,253,0.75)",
                                     },
                                 ],
-                                global: true, // 缺省为 false
+                                global: true,
                             },
                             borderColor: "#c0f3fb",
                             borderWidth: 1,
@@ -407,7 +409,7 @@ const TheMap = (): React.ReactElement => {
                     type: "map",
                     map: currentMap[currentMap.length - 1].name,
                     geoIndex: 0,
-                    aspectScale: 1, //长宽比
+                    aspectScale: 1,
                     zoom: 0.05,
                     showLegendSymbol: true,
                     roam: true,
@@ -422,11 +424,11 @@ const TheMap = (): React.ReactElement => {
                                 colorStops: [
                                     {
                                         offset: 0,
-                                        color: "rgba(3,27,78,0.75)", // 0% 处的颜色
+                                        color: "rgba(3,27,78,0.75)",
                                     },
                                     {
                                         offset: 1,
-                                        color: "rgba(58,149,253,0.75)", // 50% 处的颜色
+                                        color: "rgba(58,149,253,0.75)",
                                     },
                                 ],
                                 global: true,
@@ -435,8 +437,6 @@ const TheMap = (): React.ReactElement => {
                             borderWidth: 0.2,
                         },
                     },
-                    layoutCenter: ["50%", "50%"],
-                    layoutSize: LAYOUT_SIZE,
                     data: geoCoordMap,
                 },
                 //柱状体的主干
@@ -445,13 +445,13 @@ const TheMap = (): React.ReactElement => {
                     zlevel: 5,
                     effect: {
                         show: false,
-                        symbolSize: 5, // 图标大小
+                        symbolSize: 5,
                     },
                     lineStyle: {
-                        width: 6, // 尾迹线条宽度
+                        width: 6,
                         color: "rgba(249, 105, 13, .6)",
-                        opacity: 1, // 尾迹线条透明度
-                        curveness: 0, // 尾迹线条曲直度
+                        opacity: 1,
+                        curveness: 0,
                     },
                     label: {
                         show: false,
@@ -538,8 +538,40 @@ const TheMap = (): React.ReactElement => {
         }
 
         myChart.setOption(options)
-        myChart.off("click") // 先移除已有事件，防止重复绑定
+        myChart.off("click")
         myChart.on("click", handleMapClick)
+
+        // 同步所有图层的缩放和平移（requestAnimationFrame 节流，避免卡顿）
+        let isSyncing = false
+        let roamRAF = 0
+
+        const syncGeoLayers = () => {
+            if (isSyncing) return
+            isSyncing = true
+            try {
+                const opt = myChart.getOption() as any
+                const mainGeo = opt.geo[0]
+                if (!mainGeo?.center) return
+                const geoUpdate: any[] = [{}]
+                for (let i = 1; i < opt.geo.length; i++) {
+                    geoUpdate.push({
+                        center: mainGeo.center,
+                        zoom: mainGeo.zoom,
+                    })
+                }
+                myChart.setOption({ geo: geoUpdate })
+            } finally {
+                isSyncing = false
+            }
+        }
+
+        myChart.on("georoam", () => {
+            if (roamRAF) cancelAnimationFrame(roamRAF)
+            roamRAF = requestAnimationFrame(() => {
+                roamRAF = 0
+                syncGeoLayers()
+            })
+        })
 
         // 添加窗口大小改变的响应
         const handleResize = () => {

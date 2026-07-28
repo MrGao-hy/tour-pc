@@ -120,9 +120,30 @@ interface UserLoginType extends UserVo {
   remember?: boolean;
 }
 
+interface ShareFile {
+  id: string
+  url: string
+  type: string
+  size: string
+  primaryName: string
+}
+
+interface ShareGroup {
+  id: string
+  groupId: string
+  groupName: string | null
+  createTime: string
+  userId: string
+  userName: string
+  avatar: ImageType
+  files: ShareFile[]
+}
+
 export type {
   UserIdVo,
   UserVo,
   UserLoginType,
-  UserInfoType
+  UserInfoType,
+  ShareFile,
+  ShareGroup,
 }

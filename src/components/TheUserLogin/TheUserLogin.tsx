@@ -47,22 +47,27 @@ const TheUserLogin: React.FunctionComponent<UserPropsType> = (
     values: UserLoginType,
   ) => {
     const uuid = cookie.get(config.prefix + "uuid");
-    const res = await loginApi(
-      Object.assign(values, {
-        uuid,
-      }),
-    );
-    cookie.set(config.prefix + "token", res.token);
-    cookie.remove(config.prefix + "uuid");
-    if (values.remember) {
-      cookie.set(
-        config.prefix + "login",
-        encrypt(JSON.stringify(values), res.salt, config.iv),
+    try {
+      const res = await loginApi(
+          Object.assign(values, {
+            uuid,
+          }),
       );
-      cookie.set(config.prefix + "salt", res.salt);
+      cookie.set(config.prefix + "token", res.token);
+      cookie.remove(config.prefix + "uuid");
+      if (values.remember) {
+        cookie.set(
+            config.prefix + "login",
+            encrypt(JSON.stringify(values), res.salt, config.iv),
+        );
+        cookie.set(config.prefix + "salt", res.salt);
+      }
+      dispatch(setUserInfo());
+      navigate("/");
+    } catch (e) {
+      refreshVerifyCodeFn()
+      outlineForm.resetFields(["code"]);
     }
-    dispatch(setUserInfo());
-    navigate("/");
   };
 
   /**
@@ -106,7 +111,7 @@ const TheUserLogin: React.FunctionComponent<UserPropsType> = (
         </Form.Item>
         <Form.Item<UserLoginType>
           name="code"
-          rules={[{ required: true, message: "请输入您的名字!" }]}
+          rules={[{ required: true, message: "请输入验证码!" }]}
         >
           <Input
             variant={"borderless"}

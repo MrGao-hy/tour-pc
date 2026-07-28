@@ -6,9 +6,10 @@ import { useDispatch, useSelector } from "react-redux";
 import { logout, selectUserInfo } from "@/store/reducer/userSlice";
 
 const enum PersonalCenterMenuKeys {
-  MyInfo = "MYINFO",
-  ModifyPassword = "MODIFYPASSWORD",
-  Logout = "LOGOUT"
+    MyInfo = "MYINFO",
+    EditInfo = "EditInfo",
+    ModifyPassword = "MODIFYPASSWORD",
+    Logout = "LOGOUT",
 }
 
 export default function PersonalCenterEntry () {
@@ -16,24 +17,29 @@ export default function PersonalCenterEntry () {
   const dispatch = useDispatch();
   const userInfo = useSelector(selectUserInfo);
   const items: MenuProps["items"] = [
-    {
-      key: PersonalCenterMenuKeys.MyInfo,
-      label: "我的信息",
-      icon: <IdcardOutlined />
-    },
-    {
-      key: PersonalCenterMenuKeys.ModifyPassword,
-      label: "修改密码",
-      icon: <FormOutlined />
-    },
-    { type: "divider" },
-    {
-      key: PersonalCenterMenuKeys.Logout,
-      danger: true,
-      label: "退出登录",
-      icon: <PoweroffOutlined />
-    }
-  ];
+      {
+          key: PersonalCenterMenuKeys.MyInfo,
+          label: "我的信息",
+          icon: <IdcardOutlined />,
+      },
+      {
+          key: PersonalCenterMenuKeys.EditInfo,
+          label: "修改信息",
+          icon: <IdcardOutlined />,
+      },
+      {
+          key: PersonalCenterMenuKeys.ModifyPassword,
+          label: "修改密码",
+          icon: <FormOutlined />,
+      },
+      { type: "divider" },
+      {
+          key: PersonalCenterMenuKeys.Logout,
+          danger: true,
+          label: "退出登录",
+          icon: <PoweroffOutlined />,
+      },
+  ]
   return (
     <Dropdown trigger={ [ "hover" ] }
               menu={ {
@@ -41,16 +47,19 @@ export default function PersonalCenterEntry () {
                 style: { width: 110 },
                 onClick: (e) => {
                   switch (e.key) {
-                    case PersonalCenterMenuKeys.MyInfo:
-                      navigate("/user/detail");
-                      break;
-                    case PersonalCenterMenuKeys.ModifyPassword:
-                      navigate("/user/changePwd");
-                      break;
-                    case PersonalCenterMenuKeys.Logout:
-                      // persistor.purge(); // 清楚硬盘（如：localStorage）中的所有数据
-                      dispatch(logout());
-                      break;
+                      case PersonalCenterMenuKeys.MyInfo:
+                          navigate("/user/detail")
+                          break
+                      case PersonalCenterMenuKeys.EditInfo:
+                          navigate("/user/info")
+                          break
+                      case PersonalCenterMenuKeys.ModifyPassword:
+                          navigate("/user/changePwd")
+                          break
+                      case PersonalCenterMenuKeys.Logout:
+                          // persistor.purge(); // 清楚硬盘（如：localStorage）中的所有数据
+                          dispatch(logout())
+                          break
                   }
                 }
               } }>

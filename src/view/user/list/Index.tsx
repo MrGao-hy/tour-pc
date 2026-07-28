@@ -191,7 +191,29 @@ const UserList = () => {
     return res.total;
   };
 
-  const columns: TableColumnsType<UserInfoType> = [
+  const formatEmpty = (value: any): any => {
+    if (value === null || value === undefined || value === "" ||
+        (Array.isArray(value) && value.length === 0)) {
+      return "-";
+    }
+    return value;
+  };
+
+// 自动为所有没有 render 的列添加空值处理
+  const withEmptyRender = <T extends object>(
+      columns: TableProps<T>["columns"]
+  ): TableProps<T>["columns"] => {
+    return columns?.map(col => {
+      if (col.render) return col; // 已有自定义 render 的不处理
+
+      return {
+        ...col,
+        render: (value) => formatEmpty(value)
+      };
+    });
+  };
+
+  const columns = withEmptyRender([
     { title: "id", dataIndex: "id", key: "id" },
     {
       title: "用户名",
@@ -238,7 +260,7 @@ const UserList = () => {
       render: (_, record) => <ActionComponent record={ record }
                                               handleOpenModal={ handleOpenModal } setCheckRole={ setCheckRole } />
     }
-  ];
+  ]);
 
 
   return (

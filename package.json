@@ -16,6 +16,7 @@
     "@types/react-dom": "^18.3.0",
     "ace-builds": "^1.35.4",
     "antd": "^5.18.1",
+    "antd-img-crop": "^4.30.0",
     "axios": "^1.7.2",
     "codemirror": "^6.0.1",
     "crypto-js": "^4.2.0",

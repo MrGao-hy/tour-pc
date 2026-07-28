@@ -110,7 +110,7 @@ const NoticeIcon: React.FC<NoticeIconProps> & {
     }
 
     return (
-        <Popover overlayInnerStyle={{padding: 0}}
+        <Popover styles={{ body: { padding: 0 } }}
                  showArrow={false}
                  placement="bottomRight"
                  content={notificationBox as React.ReactElement}
