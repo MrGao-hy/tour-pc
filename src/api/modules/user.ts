@@ -161,10 +161,25 @@ const uploadShareApi = (
  * 分页查询日常分享列表
  * */
 const queryShareListApi = (
-    current: number = 1,
-    size: number = 24
-): Promise<ShareGroup[]> => {
+    current: number,
+    size: number
+): Promise<Page<ShareGroup>> => {
     return http.post("/daily/share/all", { current, size })
+}
+
+/**
+ * 分页查询指定用户发表的日常分享（按组聚合）
+ * */
+const queryUserShareListApi = (
+    userId: string,
+    current: number,
+    size: number
+): Promise<Page<ShareGroup>> => {
+    return http.post("/daily/share/user", {
+        current,
+        size,
+        in: { userId },
+    })
 }
 
 /**
@@ -186,6 +201,7 @@ export {
     updateUserInfoApi,
     uploadShareApi,
     queryShareListApi,
+    queryUserShareListApi,
     deleteShareApi,
     exportUserInfoExcelApi,
     deleteImageApi,

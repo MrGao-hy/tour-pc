@@ -14,7 +14,7 @@ export default defineConfig({
         rewrite: (p) => p.replace(/^\/ms\/aliyun/, "")
       },
       "/ms": {
-        target: "http://127.0.0.1:8080/ms",
+        target: "http://127.0.0.1:8083/ms",
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/ms/, "")
       },

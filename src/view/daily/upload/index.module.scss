@@ -1,0 +1,257 @@
+$primary-color: var(--ant-color-primary);
+$primary-light: var(--ant-color-primary-light-8);
+$bg-container: var(--ant-color-bg-container);
+$bg-card: var(--ant-color-bg-card);
+$text-primary: var(--ant-color-text-primary);
+$text-secondary: var(--ant-color-text-secondary);
+$border-color: var(--ant-color-border);
+$border-secondary: var(--ant-color-border-secondary);
+
+.upload-page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
+.page-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+
+    .header-icon {
+        width: 52px;
+        height: 52px;
+        background: linear-gradient(135deg, $primary-color 0%, color-mix(in srgb, $primary-color 70%, #fff) 100%);
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba($primary-color, 0.3);
+    }
+
+    .header-text {
+        h2 {
+            font-size: 22px;
+            font-weight: 700;
+            margin: 0 0 4px 0;
+            color: $text-primary;
+        }
+
+        p {
+            font-size: 14px;
+            color: $text-secondary;
+            margin: 0;
+        }
+    }
+}
+
+.upload-card {
+    background: $bg-card;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    margin-bottom: 20px;
+
+    :global(.ant-upload-list-picture-card) {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+
+    :global(.ant-upload-list-item-container) {
+        width: 100%;
+    }
+
+    :global(.ant-upload-list-item) {
+        width: 100%;
+        aspect-ratio: 1;
+        margin: 0;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 2px dashed $border-secondary;
+        transition: all 0.2s ease;
+
+        &:hover {
+            border-color: $primary-color;
+        }
+
+        &.ant-upload-list-item-done {
+            border-style: solid;
+            border-color: $border-secondary;
+        }
+
+        &.ant-upload-list-item-error {
+            border-color: #ef4444;
+        }
+    }
+
+    :global(.ant-upload-list-item-info) {
+        width: 100%;
+        height: 100%;
+    }
+
+    :global(.ant-upload-list-item-image) {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    :global(.ant-upload-list-item-action) {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+
+    :global(.ant-upload-list-item):hover .ant-upload-list-item-action {
+        opacity: 1;
+    }
+}
+
+.upload-trigger {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: $primary-light;
+    border-radius: 12px;
+    border: 2px dashed $border-secondary;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+        background: color-mix(in srgb, $primary-color 5%, #fff);
+        border-color: $primary-color;
+
+        .plus-icon {
+            transform: scale(1.15);
+            color: $primary-color;
+        }
+    }
+
+    .plus-icon {
+        font-size: 32px;
+        color: $text-secondary;
+        margin-bottom: 8px;
+        transition: all 0.2s ease;
+    }
+
+    p {
+        font-size: 14px;
+        color: $text-secondary;
+        margin: 0;
+    }
+}
+
+.progress-card {
+    background: $bg-card;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    .upload-progress {
+        width: 100%;
+    }
+
+    .progress-text {
+        text-align: center;
+        font-size: 14px;
+        color: $primary-color;
+    }
+}
+
+.action-bar {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-bottom: 24px;
+
+    .upload-btn {
+        background: linear-gradient(135deg, $primary-color 0%, color-mix(in srgb, $primary-color 70%, #fff) 100%) !important;
+        border: none !important;
+        border-radius: 10px !important;
+        padding: 0 28px !important;
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba($primary-color, 0.3);
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba($primary-color, 0.4);
+        }
+    }
+}
+
+.tips-card {
+    background: $bg-card;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    display: flex;
+    gap: 24px;
+
+    .tip-item {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+
+        .tip-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, rgba($primary-color, 0.08) 0%, rgba($primary-color, 0.05) 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: $primary-color;
+        }
+
+        .tip-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0 0 4px 0;
+            color: $text-primary;
+        }
+
+        .tip-desc {
+            font-size: 12px;
+            color: $text-secondary;
+            margin: 0;
+        }
+    }
+}
+
+@media (max-width: 576px) {
+    .upload-page {
+        padding: 16px;
+    }
+
+    .upload-card {
+        padding: 16px;
+
+        :global(.ant-upload-list-picture-card) {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+    }
+
+    .tips-card {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .tip-item {
+        padding: 12px;
+        background: $primary-light;
+        border-radius: 12px;
+    }
+}
