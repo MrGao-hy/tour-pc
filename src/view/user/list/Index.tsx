@@ -10,22 +10,25 @@ import {
     Modal,
     Checkbox,
     Avatar,
+    Tag,
     notification,
 } from "antd"
 import React, { useState, useEffect, Dispatch, SetStateAction } from "react"
 import {
     bindLimitsApi,
-    exportUserInfoExcelApi,
     getRoleListApi,
     getUserListApi,
     selectUserInfoApi,
+    setUserLoginStatusApi,
+    exportUserExcelApi,
 } from "@/api"
+import { withApiPrefix } from "@/utils/url"
 import type { RoleType, UserInfoType } from "@/typing"
 import { Link } from "react-router-dom"
 import TheSearch from "./components/TheSearch"
 import TheRoleTag from "@/components/TheRoleTag/TheRoleTag"
 import config from "@/config"
-import { deepClone, downloadFile, getAge } from "@/utils"
+import { deepClone, getAge } from "@/utils"
 import { UserOutlined } from "@ant-design/icons"
 import { useDispatch, useSelector } from "react-redux"
 import { selectCurrent, setCurrent } from "@/store/reducer/userSlice"
@@ -37,6 +40,7 @@ interface ActionPropsType {
     record: UserInfoType
     handleOpenModal: (e: UserInfoType) => void
     setCheckRole: Dispatch<SetStateAction<number[]>>
+    onToggleLogin: (e: UserInfoType) => void
 }
 
 /**
@@ -46,6 +50,7 @@ const ActionComponent = ({
     record,
     handleOpenModal,
     setCheckRole,
+    onToggleLogin,
 }: ActionPropsType) => {
     /**
      * 打卡对话框
@@ -81,6 +86,13 @@ const ActionComponent = ({
                         查看日常
                     </Button>
                 </Link>
+                <Button
+                    size={"small"}
+                    danger={record.loginEnabled !== false}
+                    onClick={() => onToggleLogin(record)}
+                >
+                    {record.loginEnabled === false ? "启用登录" : "禁用登录"}
+                </Button>
             </Space>
         </>
     )
@@ -114,9 +126,38 @@ const UserList = () => {
     }, [])
 
     /**
-     * 搜索请求接口
+     * 重置：清空搜索条件后重新请求完整用户列表，并回到第一页
+     * */
+    const onResetUserInput = async () => {
+        const firstPage = 1
+        const size = page.size
+        dispatch(setCurrent(firstPage))
+        const total = await userListService(firstPage, size)
+        setPage(prev => ({
+            ...prev,
+            current: firstPage,
+            total,
+        }))
+    }
+
+    /** 判断搜索条件是否全为空（空条件等价于"查全部"，走分页列表） */
+    const isEmptyCondition = (e: UserInfoType): boolean =>
+        Object.values(e || {}).every(
+            v =>
+                v === undefined ||
+                v === null ||
+                v === "" ||
+                (Array.isArray(v) && v.length === 0)
+        )
+
+    /**
+     * 搜索请求接口；条件全空时按重置处理，避免走不分页的搜索接口
      * */
     const onSearchUserInput = async (e: UserInfoType) => {
+        if (isEmptyCondition(e)) {
+            await onResetUserInput()
+            return
+        }
         const res = await selectUserInfoApi(e)
         setUserList(
             res.map(item => ({
@@ -191,11 +232,34 @@ const UserList = () => {
     }
 
     /**
-     * 导出用户信息
+     * 切换用户登录状态（后端接口 /user/login/status）
+     * */
+    const onToggleLogin = async (record: UserInfoType) => {
+        const loginEnabled = record.loginEnabled === false
+        try {
+            await setUserLoginStatusApi(record.id as string, loginEnabled)
+            setUserList(prev =>
+                prev.map(item =>
+                    item.id === record.id ? { ...item, loginEnabled } : item
+                )
+            )
+            notification.success({
+                message: loginEnabled ? "已允许登录" : "已禁止登录",
+            })
+        } catch {
+            notification.error({ message: "操作失败" })
+        }
+    }
+
+    /**
+     * 导出用户信息（调用后端 GET /user/export 导出全部用户的 Excel）
      * */
     const exportUserInfoExcel = async () => {
-        const res = await exportUserInfoExcelApi()
-        downloadFile(res, "用户数据", ".xlsx")
+        try {
+            await exportUserExcelApi()
+        } catch (error) {
+            notification.error({ message: "导出失败，请稍后重试" })
+        }
     }
 
     /**
@@ -240,7 +304,7 @@ const UserList = () => {
     }
 
     const columns = withEmptyRender([
-        { title: "id", dataIndex: "id", key: "id" },
+        { title: "id", dataIndex: "id", key: "id", width: 210 },
         {
             title: "用户名",
             width: 120,
@@ -255,7 +319,7 @@ const UserList = () => {
             key: "avatar",
             width: 60,
             render: record => (
-                <Avatar icon={<UserOutlined />} src={"/ms" + record?.url} />
+                <Avatar icon={<UserOutlined />} src={withApiPrefix(record?.url)} />
             ),
         },
         {
@@ -264,9 +328,20 @@ const UserList = () => {
             key: "roles",
             render: TheRoleTag,
         },
+        {
+            title: "登录状态",
+            dataIndex: "loginEnabled",
+            key: "loginEnabled",
+            width: 90,
+            render: (value: boolean | undefined) => (
+                <Tag color={value === false ? "red" : "green"}>
+                    {value === false ? "已禁用" : "正常"}
+                </Tag>
+            ),
+        },
         { title: "手机号", dataIndex: "phone", key: "phone" },
-        { title: "身份证号", dataIndex: "idCard", key: "idCard" },
-        { title: "邮箱", dataIndex: "email", key: "email" },
+        { title: "身份证号", dataIndex: "idCard", key: "idCard", width: 200 },
+        { title: "邮箱", dataIndex: "email", key: "email", width: 240 },
         { title: "出生日期", dataIndex: "birthDate", key: "birthDate" },
         { title: "性别", dataIndex: "sex", key: "sex" },
         { title: "年龄", dataIndex: "age", key: "age" },
@@ -294,12 +369,13 @@ const UserList = () => {
             title: "操作",
             key: "operation",
             fixed: "right",
-            width: 230,
+            width: 320,
             render: (_, record) => (
                 <ActionComponent
                     record={record}
                     handleOpenModal={handleOpenModal}
                     setCheckRole={setCheckRole}
+                    onToggleLogin={onToggleLogin}
                 />
             ),
         },
@@ -308,7 +384,10 @@ const UserList = () => {
     return (
         <>
             <Card style={{ marginBottom: "16px" }}>
-                <TheSearch onSearchUserInput={onSearchUserInput}></TheSearch>
+                <TheSearch
+                    onSearchUserInput={onSearchUserInput}
+                    onResetUserInput={onResetUserInput}
+                ></TheSearch>
             </Card>
             <Card
                 style={{ flex: 1 }}
@@ -333,7 +412,7 @@ const UserList = () => {
                     rowSelection={rowSelection}
                     columns={columns}
                     dataSource={userList}
-                    scroll={{ y: 305, x: 3300 }}
+                    scroll={{ y: 305, x: 3500 }}
                     size={"small"}
                     pagination={{
                         current: page.current,

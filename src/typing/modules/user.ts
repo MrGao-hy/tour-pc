@@ -2,7 +2,7 @@ import { RoleType } from "@/typing";
 
 type UserVo = {
   /**
-   * 唯一标识
+   * 验证码 uuid
    * */
   uuid?: string;
   /**
@@ -21,14 +21,26 @@ type UserVo = {
    * 旧密码
    * */
   oldPassword?: string;
+  /**
+   * 新密码
+   * */
+  newPassword?: string;
 };
+/** 图形验证码响应 */
+export type VerifyCodeResponse = {
+  /** 验证码标识，登录时作为 uuid 传回 */
+  id: string;
+  /** 完整图片地址：data:image/png;base64,xxx */
+  image: string;
+};
+
 type UserIdVo = {
   id?: string;
 }
 
 export type ImageType = {
   /**
-   * 头像id
+   * 头像文件id
    * */
   id: string;
   /**
@@ -38,81 +50,55 @@ export type ImageType = {
 }
 
 interface UserInfoType extends UserVo, UserIdVo {
-  /**
-   * 身份证号
-   * */
+  /** 姓名 */
+  name?: string;
+  /** 身份证号 */
   idCard?: string;
-  /**
-   * 手机号
-   * */
+  /** 手机号 */
   phone?: string;
-  /**
-   * 头像
-   * */
+  /** 备用手机号 */
+  phoneBackup?: string;
+  /** 头像 */
   avatar?: ImageType;
-  /**
-   * 出生日期
-   * */
+  /** 头像文件id */
+  avatarFileId?: string;
+  /** 出生日期 */
   birthDate?: string;
-  /**
-   * 年龄
-   * */
+  /** 年龄 */
   age?: string;
-  /**
-   * 性别
-   * */
+  /** 性别 */
   sex?: string;
-  /**
-   * 星座
-   * */
+  /** 星座 */
   constellation?: string;
-  /**
-   * 邮箱
-   * */
+  /** 邮箱 */
   email?: string;
-  /**
-   * 注册时间
-   * */
+  /** 注册时间 */
   createTime?: string;
-  /**
-   * 签名
-   * */
+  /** 更新时间 */
+  updateTime?: string;
+  /** 签名 */
   signature?: string;
-  /**
-   * 省
-   * */
+  /** 省 */
   province?: string;
-  /**
-   * 市
-   * */
+  /** 市 */
   city?: string;
-  /**
-   * 县/区
-   * */
+  /** 县/区 */
   counties?: string;
-  /**
-   * 地区
-   * */
+  /** 地区 */
   area?: string[];
-  /**
-   * 住址
-   * */
+  /** 住址 */
   address?: string;
-  /**
-   * 学历
-   * */
+  /** 学历 */
   education?: string;
-  /**
-   * 院校
-   * */
+  /** 院校 */
   school?: string;
-  /**
-   * 专业
-   * */
+  /** 专业 */
   major?: string;
-  /**
-   * 权限管理
-   * */
+  /** 抖音号 */
+  douyinId?: string;
+  /** 是否允许登录（false 时登录返回 40007） */
+  loginEnabled?: boolean;
+  /** 权限管理 */
   roles?: RoleType[];
 }
 
@@ -120,23 +106,47 @@ interface UserLoginType extends UserVo {
   remember?: boolean;
 }
 
+/** 上传文件（对应 d_upload_file） */
 interface ShareFile {
-  id: string
-  url: string
-  type: string
-  size: string
-  primaryName: string
+  id: string;
+  userId?: string;
+  primaryName: string;
+  extension?: string;
+  fileType: string;
+  sizeBytes?: number;
+  sizeText?: string;
+  path?: string;
+  fileName?: string;
+  url: string;
+  createTime?: string;
+  updateTime?: string;
+  /** 上传结果标识（发布接口返回） */
+  success?: boolean;
+  message?: string;
 }
 
+/** 日常分享（对应 d_daily_share，一次分享多文件） */
 interface ShareGroup {
-  id: string
-  groupId: string
-  groupName: string | null
-  createTime: string
-  userId: string
-  userName: string
-  avatar: ImageType
-  files: ShareFile[]
+  id: string;
+  /** 封面文件id */
+  fileId?: string;
+  /** 封面地址 */
+  shareUrl?: string;
+  /** 标题 */
+  title?: string;
+  /** 内容 */
+  content?: string;
+  userId: string;
+  userName?: string;
+  avatar?: ImageType;
+  files: ShareFile[];
+  fileCount?: number;
+  createTime: string;
+  updateTime?: string;
+  /** 兼容前端旧字段：值同 id */
+  groupId: string;
+  /** 兼容前端旧字段：值同 title */
+  groupName?: string | null;
 }
 
 export type {

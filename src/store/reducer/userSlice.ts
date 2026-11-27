@@ -4,6 +4,7 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { RootState } from "@/store";
 import cookie from "@/config/cookie";
 import config from "@/config";
+import { withApiPrefix } from "@/utils/url";
 
 
 export interface UserState {
@@ -34,8 +35,8 @@ export const userSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(setUserInfo.fulfilled, (state: UserState, action) => {
       // TODO: 累赘处理，后期优化
-      if(action.payload.avatar && !action.payload.avatar?.url.includes('/ms')) {
-        action.payload.avatar.url = "/ms" + action.payload.avatar?.url;
+      if(action.payload.avatar) {
+        action.payload.avatar.url = withApiPrefix(action.payload.avatar.url);
       }
 
       if(action.payload) {
@@ -53,8 +54,8 @@ export const userSlice = createSlice({
 export const setUserInfo = createAsyncThunk("user/setUserInfo", async () => {
   const res = await getUserInfoApi();
   // TODO: 累赘处理，后期优化
-  if(res.avatar && !res.avatar?.url.includes("/ms")) {
-    res.avatar.url = "/ms" + res.avatar.url;
+  if(res.avatar) {
+    res.avatar.url = withApiPrefix(res.avatar.url);
   }
 
   return res;

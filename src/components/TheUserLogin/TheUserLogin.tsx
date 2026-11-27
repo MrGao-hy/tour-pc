@@ -75,15 +75,12 @@ const TheUserLogin: React.FunctionComponent<UserPropsType> = (
     }
 
     /**
-     * 刷新验证码
+     * 刷新验证码：id 存 cookie 供登录校验，image 直接展示
      * */
     const refreshVerifyCodeFn = () => {
-        const uuid: string = new Date().getTime().toString()
-        cookie.set(config.prefix + "uuid", uuid)
-        getLoginCodeApi({
-            uuid,
-        }).then(res => {
-            setVerifyCode("data:image/png;base64," + res)
+        getLoginCodeApi().then(res => {
+            cookie.set(config.prefix + "uuid", res.id)
+            setVerifyCode(res.image)
         })
     }
 

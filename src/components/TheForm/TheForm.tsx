@@ -27,6 +27,7 @@ import cookie from "@/config/cookie"
 import config from "@/config"
 import { RootState } from "@/store"
 import { deleteImageApi } from "@/api"
+import { withApiPrefix, stripApiPrefix } from "@/utils/url"
 
 // @ts-ignore
 type Rule = RuleConfig | ((form: FormInstance) => RuleConfig)
@@ -320,7 +321,7 @@ const UploadAvatar = (
                     {
                         uid: res.id,
                         name: res.url.split(".").pop() || "avatar",
-                        url: "/ms" + res.url,
+                        url: withApiPrefix(res.url),
                         status: "done",
                     },
                 ]
@@ -372,7 +373,7 @@ const UploadAvatar = (
     const handleRemove = (file: UploadFile) => {
         setFileList([])
         if (!file.url) return
-        deleteImageApi({ id: file.uid, url: file.url.replace("/ms", "") }).then(
+        deleteImageApi({ id: file.uid, url: stripApiPrefix(file.url) }).then(
             res => {
                 setFileList([])
             }
@@ -390,7 +391,7 @@ const UploadAvatar = (
             >
                 <Upload
                     customRequest={uploadFn ? () => {} : undefined}
-                    action="/ms/file/upload"
+                    action="/api/file/upload"
                     listType="picture-card"
                     fileList={fileList}
                     headers={{

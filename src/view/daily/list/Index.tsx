@@ -7,6 +7,7 @@ import {
     Button,
     Avatar,
     Modal,
+    Popconfirm,
     Space,
     notification,
 } from "antd"
@@ -21,9 +22,14 @@ import {
     FolderOutlined,
     PlayCircleOutlined,
     PlusOutlined,
+    DeleteOutlined,
+    CloseOutlined,
 } from "@ant-design/icons"
-import { queryShareListApi, queryUserShareListApi, deleteShareApi } from "@/api"
+import { queryShareListApi, queryUserShareListApi, deleteShareGroupApi } from "@/api"
 import type { ShareFile, ShareGroup } from "@/typing"
+import { withApiPrefix } from "@/utils/url"
+import { useSelector } from "react-redux"
+import { selectUserInfo } from "@/store/reducer/userSlice"
 import { useLocation } from "react-router-dom"
 import style from "./index.module.scss"
 
@@ -94,6 +100,8 @@ const DailyListPage = () => {
     const { state } = useLocation()
     const userId = state?.userId || ""
     const userName = state?.userName || ""
+    // 当前登录用户，用于判断日常是否本人发布
+    const currentUserId = useSelector(selectUserInfo)?.id
 
     const groupByDate = (shareGroups: ShareGroup[]): GroupedGroups[] => {
         const dateGroups: Record<string, ShareGroup[]> = {}
@@ -226,20 +234,13 @@ const DailyListPage = () => {
     }
 
     const handlePlayVideo = (url: string) => {
-        setVideoModal({ open: true, url: "/ms" + url })
+        setVideoModal({ open: true, url: withApiPrefix(url) })
     }
 
-    const handleRemove = async (id: string) => {
+    const handleDeleteGroup = async (groupId: string) => {
         try {
-            await deleteShareApi(id)
-            setGroups(prev =>
-                prev
-                    .map(group => ({
-                        ...group,
-                        files: group.files.filter(f => f.id !== id),
-                    }))
-                    .filter(group => group.files.length > 0)
-            )
+            await deleteShareGroupApi(groupId)
+            setGroups(prev => prev.filter(group => group.groupId !== groupId))
             notification.success({ message: "删除成功" })
         } catch (error) {
             notification.error({ message: "删除失败" })
@@ -384,12 +385,7 @@ const DailyListPage = () => {
                                                         shareGroup.groupId
                                                     ) &&
                                                     shareGroup.files.length > 9
-                                                const displayFiles = showExpand
-                                                    ? shareGroup.files.slice(
-                                                          0,
-                                                          8
-                                                      )
-                                                    : shareGroup.files
+                                                // 折叠时渲染全部文件（仅隐藏多余的），保证预览时可在组内左右切换所有图片
 
                                                 return (
                                                     <div
@@ -411,10 +407,11 @@ const DailyListPage = () => {
                                                             <Avatar
                                                                 src={
                                                                     shareGroup.avatar
-                                                                        ? "/ms" +
-                                                                          shareGroup
-                                                                              .avatar
-                                                                              .url
+                                                                        ? withApiPrefix(
+                                                                              shareGroup
+                                                                                  .avatar
+                                                                                  .url
+                                                                          )
                                                                         : undefined
                                                                 }
                                                                 icon={
@@ -444,6 +441,17 @@ const DailyListPage = () => {
                                                                         shareGroup.userName
                                                                     }
                                                                 </span>
+                                                                {shareGroup.title && (
+                                                                    <div
+                                                                        style={{
+                                                                            fontSize: 13,
+                                                                            marginTop: 2,
+                                                                            opacity: 0.85,
+                                                                        }}
+                                                                    >
+                                                                        {shareGroup.title}
+                                                                    </div>
+                                                                )}
                                                                 <div
                                                                     className={
                                                                         style[
@@ -474,8 +482,35 @@ const DailyListPage = () => {
                                                                     </span>
                                                                 </div>
                                                             </div>
+                                                            {currentUserId ===
+                                                                shareGroup.userId && (
+                                                                <Popconfirm
+                                                                    title="确定删除这条日常吗？"
+                                                                    description="删除后不可恢复"
+                                                                    okText="删除"
+                                                                    cancelText="取消"
+                                                                    okButtonProps={{
+                                                                        danger: true,
+                                                                    }}
+                                                                    onConfirm={() =>
+                                                                        handleDeleteGroup(
+                                                                            shareGroup.groupId
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Button
+                                                                        type="text"
+                                                                        danger
+                                                                        size="small"
+                                                                        icon={
+                                                                            <DeleteOutlined />
+                                                                        }
+                                                                    />
+                                                                </Popconfirm>
+                                                            )}
                                                         </div>
 
+                                                        <Image.PreviewGroup>
                                                         <div
                                                             className={
                                                                 shareGroup.files
@@ -489,7 +524,7 @@ const DailyListPage = () => {
                                                                       ]
                                                             }
                                                         >
-                                                            {displayFiles.map(
+                                                            {shareGroup.files.map(
                                                                 (
                                                                     file,
                                                                     fileIndex
@@ -499,7 +534,7 @@ const DailyListPage = () => {
                                                                             .files
                                                                             .length ===
                                                                             1 &&
-                                                                        file.type ===
+                                                                        file.fileType ===
                                                                             "video"
                                                                     return (
                                                                         <div
@@ -513,6 +548,12 @@ const DailyListPage = () => {
                                                                             }
                                                                             style={{
                                                                                 animationDelay: `${fileIndex * 50}ms`,
+                                                                                display:
+                                                                                    showExpand &&
+                                                                                    fileIndex >=
+                                                                                    8
+                                                                                        ? "none"
+                                                                                        : undefined,
                                                                             }}
                                                                         >
                                                                             <div
@@ -522,7 +563,7 @@ const DailyListPage = () => {
                                                                                     ]
                                                                                 }
                                                                                 onClick={
-                                                                                    file.type ===
+                                                                                    file.fileType ===
                                                                                     "video"
                                                                                         ? () =>
                                                                                               handlePlayVideo(
@@ -531,7 +572,7 @@ const DailyListPage = () => {
                                                                                         : undefined
                                                                                 }
                                                                             >
-                                                                                {file.type ===
+                                                                                {file.fileType ===
                                                                                 "video" ? (
                                                                                     <div
                                                                                         className={
@@ -543,8 +584,9 @@ const DailyListPage = () => {
                                                                                         {isSingleVideo ? (
                                                                                             <AutoPlayVideo
                                                                                                 src={
-                                                                                                    "/ms" +
-                                                                                                    file.url
+                                                                                                    withApiPrefix(
+                                                                                                        file.url
+                                                                                                    )
                                                                                                 }
                                                                                                 className={
                                                                                                     style[
@@ -556,8 +598,9 @@ const DailyListPage = () => {
                                                                                             <>
                                                                                                 <video
                                                                                                     src={
-                                                                                                        "/ms" +
-                                                                                                        file.url
+                                                                                                        withApiPrefix(
+                                                                                                            file.url
+                                                                                                        )
                                                                                                     }
                                                                                                     className={
                                                                                                         style[
@@ -580,8 +623,9 @@ const DailyListPage = () => {
                                                                                 ) : (
                                                                                     <Image
                                                                                         src={
-                                                                                            "/ms" +
-                                                                                            file.url
+                                                                                            withApiPrefix(
+                                                                                                file.url
+                                                                                            )
                                                                                         }
                                                                                         alt={
                                                                                             file.primaryName
@@ -625,7 +669,7 @@ const DailyListPage = () => {
                                                                                         }
                                                                                     >
                                                                                         {
-                                                                                            file.size
+                                                                                            file.sizeText
                                                                                         }
                                                                                     </span>
                                                                                 </div>
@@ -671,6 +715,7 @@ const DailyListPage = () => {
                                                                 </div>
                                                             )}
                                                         </div>
+                                                        </Image.PreviewGroup>
                                                     </div>
                                                 )
                                             }
@@ -683,19 +728,40 @@ const DailyListPage = () => {
                 )}
             </Spin>
 
+            {/* 视频全屏播放弹窗：铺满整个视口，黑色背景 */}
             <Modal
                 open={videoModal.open}
                 footer={null}
                 onCancel={() => setVideoModal({ open: false, url: "" })}
-                width={800}
-                centered
+                width="100vw"
+                style={{ top: 0, maxWidth: "100vw", paddingBottom: 0 }}
+                styles={{
+                    content: {
+                        height: "100vh",
+                        padding: 0,
+                        background: "#000",
+                        borderRadius: 0,
+                        border: "none",
+                        overflow: "hidden",
+                    },
+                    body: {
+                        height: "100vh",
+                        padding: 0,
+                    },
+                }}
+                closeIcon={<CloseOutlined style={{ color: "#fff" }} />}
                 destroyOnClose
             >
                 <video
                     src={videoModal.url}
                     controls
                     autoPlay
-                    style={{ width: "100%", maxHeight: "80vh" }}
+                    style={{
+                        width: "100%",
+                        height: "100vh",
+                        objectFit: "contain",
+                        background: "#000",
+                    }}
                 />
             </Modal>
 

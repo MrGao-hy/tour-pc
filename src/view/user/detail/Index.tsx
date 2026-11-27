@@ -6,6 +6,7 @@ import {Avatar, Button, Card, Descriptions, Divider, Image, Input, Space, Tag, T
 import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {getAge} from "@/utils";
+import { withApiPrefix } from "@/utils/url";
 
 const UserDetail = () => {
   const [ userDetail, setUserDetail ] = useState<UserInfoType>({});
@@ -44,11 +45,23 @@ const UserDetail = () => {
                     colon
                     column={ 1 }>
         <Descriptions.Item label="头像">{
-            userDetail.avatar ? <Image width={64} src={ "/ms" + userDetail.avatar.url } style={{borderRadius: '50%'}}/> : <Avatar size={64} icon={<UserOutlined />}></Avatar>
+            userDetail.avatar ? <Image width={64} src={ withApiPrefix(userDetail.avatar.url) } style={{borderRadius: '50%'}}/> : <Avatar size={64} icon={<UserOutlined />}></Avatar>
         }</Descriptions.Item>
         <Descriptions.Item label="权限">{ TheRoleTag(userDetail.roles) }</Descriptions.Item>
+        <Descriptions.Item label="登录状态">
+          <Tag color={userDetail.loginEnabled === false ? "red" : "green"}>
+            {userDetail.loginEnabled === false ? "已禁用" : "正常"}
+          </Tag>
+        </Descriptions.Item>
         <Descriptions.Item label="注册时间">{ userDetail.createTime }</Descriptions.Item>
         <Descriptions.Item label="ID">{ userDetail.id }</Descriptions.Item>
+        <Descriptions.Item label="抖音号">
+          { userDetail.douyinId
+            ? <Typography.Text copyable={{ text: userDetail.douyinId }}>
+                { userDetail.douyinId }
+              </Typography.Text>
+            : "-" }
+        </Descriptions.Item>
         <Descriptions.Item label="身份证号">{ userDetail.idCard }</Descriptions.Item>
         <Descriptions.Item label="星座">{ userDetail.constellation }</Descriptions.Item>
         <Descriptions.Item label="邮箱">{ userDetail.email }</Descriptions.Item>

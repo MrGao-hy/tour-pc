@@ -4,20 +4,24 @@ import cookie from "@/config/cookie"
 import config from "@/config"
 
 const http = axios.create({
-    baseURL: "/ms/",
+    baseURL: "/api/",
     timeout: 60000,
     // headers: {
     //     "Content-Type": "application/json",
     // },
 })
 
+// 登录失效时无需跳转登录页的路径白名单
+const noRedirectLoginPaths = ["/login"]
+
+// 放行接口：不要携带旧 token，否则后端的 JWT 过滤器会拦截注册/登录请求
+const publicPaths = ["user/login", "user/register", "user/login/verifyCode"]
+
 /**
  * http request 请求拦截器封装
  * */
 http.interceptors.request.use(
     conf => {
-        console.log(conf, "conf.data")
-
         if (conf.data instanceof FormData) {
             delete conf.headers["Content-Type"]
         } else {
@@ -27,7 +31,9 @@ http.interceptors.request.use(
             }
         }
         // message.loading({key: 'request',content: '加载中...'})
-        if (!["user/login"].includes(conf.url as string)) {
+        if (publicPaths.includes(conf.url as string)) {
+            delete conf.headers["Authorization"]
+        } else {
             conf.headers["Authorization"] = cookie.get(config.prefix + "token")
         }
         return conf
@@ -54,7 +60,12 @@ http.interceptors.response.use(
         if (errorCode) {
             // openNotificationWithIcon("error");
             if (code === 40001 || code === 40004) {
-                window.location.href = "/login"
+                const inWhitelist = noRedirectLoginPaths.some(path =>
+                    window.location.pathname.endsWith(path)
+                )
+                if (!inWhitelist) {
+                    window.location.href = "/login"
+                }
             }
             notification.error({
                 message: msg,

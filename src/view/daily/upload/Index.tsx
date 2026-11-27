@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react"
-import { Upload, Button, Spin, Tag, Progress, notification } from "antd"
+import { Upload, Button, Spin, Tag, Progress, notification, Input } from "antd"
 import {
     UploadOutlined,
     CameraOutlined,
@@ -8,12 +8,15 @@ import {
     CheckCircleOutlined,
 } from "@ant-design/icons"
 import { uploadShareApi } from "@/api"
+import { withApiPrefix } from "@/utils/url"
 import style from "./index.module.scss"
 
 const UploadPage = () => {
     const [fileList, setFileList] = useState<any[]>([])
     const [uploading, setUploading] = useState(false)
     const [totalProgress, setTotalProgress] = useState(0)
+    const [title, setTitle] = useState("")
+    const [content, setContent] = useState("")
 
     const handleUpload = useCallback(async () => {
         const filesToUpload = fileList.filter(file => file.status !== "done")
@@ -27,7 +30,7 @@ const UploadPage = () => {
 
         try {
             const originFiles = filesToUpload.map(file => file.originFileObj)
-            const res = await uploadShareApi(originFiles)
+            const res = await uploadShareApi(originFiles, title, content)
             const results = res.files || []
             const successCount = results.length
 
@@ -38,7 +41,7 @@ const UploadPage = () => {
                         return {
                             ...file,
                             status: "done",
-                            url: result?.url || "",
+                            url: withApiPrefix(result?.url),
                         }
                     }
                     return file
@@ -46,9 +49,11 @@ const UploadPage = () => {
             )
 
             notification.success({
-                message: "上传成功",
-                description: `成功上传 ${successCount} 个文件`,
+                message: "发布成功",
+                description: `「${title || "未命名日常"}」已发布，共 ${successCount} 个文件`,
             })
+            setTitle("")
+            setContent("")
         } catch (error) {
             notification.error({
                 message: "上传失败",
@@ -77,6 +82,21 @@ const UploadPage = () => {
             </div>
 
             <div className={style["upload-card"]}>
+                <Input
+                    placeholder="给这条日常起个标题（选填）"
+                    value={title}
+                    maxLength={255}
+                    onChange={e => setTitle(e.target.value)}
+                    style={{ marginBottom: 12 }}
+                />
+                <Input.TextArea
+                    placeholder="说点什么吧（选填）"
+                    value={content}
+                    maxLength={1024}
+                    autoSize={{ minRows: 2, maxRows: 4 }}
+                    onChange={e => setContent(e.target.value)}
+                    style={{ marginBottom: 16 }}
+                />
                 <Upload
                     fileList={fileList}
                     onChange={({ fileList }) => setFileList(fileList)}

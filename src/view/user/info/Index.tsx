@@ -6,6 +6,7 @@ import { UserInfoType } from "@/typing"
 import { updateUserInfoApi, uploadAvatarApi } from "@/api"
 import { AppDispatch } from "@/store"
 import { deepClone } from "@/utils"
+import { stripApiPrefix } from "@/utils/url"
 
 const selectData = [
     { name: "水瓶座", value: "水瓶座" },
@@ -110,9 +111,9 @@ const EditUserInfo = () => {
      * */
     const handleSubmitForm = async (e: UserInfoType) => {
         console.log(e)
-        // TODO：后期删掉，需要优化
+        // 提交前归一化地址：去掉渲染用的 /api 前缀
         if (e.avatar) {
-            e.avatar.url = e.avatar.url.replace(/\/ms/, "")
+            e.avatar.url = stripApiPrefix(e.avatar.url)
         }
 
         if (e.area) {

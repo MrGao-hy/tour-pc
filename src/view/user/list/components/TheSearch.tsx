@@ -9,6 +9,7 @@ import {
 
 interface PropsType {
   onSearchUserInput: (e: UserInfoType) => void
+  onResetUserInput: () => void
 }
 
 const constellationEnum = {
@@ -64,20 +65,27 @@ const provinceEnum = {
 };
 
 const TheSearch = (props: PropsType): React.ReactElement => {
-  const { onSearchUserInput } = props;
-  
+  const { onSearchUserInput, onResetUserInput } = props;
+
   /**
   * 搜索用户
   * */
   const handleSearchInput = (e: UserInfoType) => {
-      console.log(e)
     onSearchUserInput(e)
   };
-  
+
+  /**
+  * 重置：QueryFilter 默认只清空表单不触发 onFinish，需显式回调重新加载列表
+  * */
+  const handleReset = () => {
+    onResetUserInput()
+  };
+
   return (
     <>
       <QueryFilter split
-                   onFinish={ handleSearchInput }>
+                   onFinish={ handleSearchInput }
+                   onReset={ handleReset }>
         <ProFormText name="userName"
                      label="姓名" />
         <ProFormSelect name="sex"

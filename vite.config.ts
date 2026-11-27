@@ -8,15 +8,18 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 3100,
     proxy: {
-      "/ms/aliyun": {
+      // 地图数据：需放在 /api 之前，优先匹配
+      "/api/aliyun": {
         target: "https://geo.datav.aliyun.com",
         changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/ms\/aliyun/, "")
+        rewrite: (p) => p.replace(/^\/api\/aliyun/, "")
       },
-      "/ms": {
-        target: "http://127.0.0.1:8083/ms",
+      // 业务接口 + 图片/视频文件统一走这里：后端 controller 不带 /api 前缀，
+      // 故剥离 /api（/api/file/... -> /file/...）。端口保持 8090。
+      "/api": {
+        target: "http://127.0.0.1:8090",
         changeOrigin: true,
-        rewrite: (p) => p.replace(/^\/ms/, "")
+        rewrite: (p) => p.replace(/^\/api/, ""),
       },
     }
   },
