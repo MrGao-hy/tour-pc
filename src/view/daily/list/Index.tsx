@@ -27,7 +27,6 @@ import {
 } from "@ant-design/icons"
 import { queryShareListApi, queryUserShareListApi, deleteShareGroupApi } from "@/api"
 import type { ShareFile, ShareGroup } from "@/typing"
-import { withApiPrefix } from "@/utils/url"
 import { useSelector } from "react-redux"
 import { selectUserInfo } from "@/store/reducer/userSlice"
 import { useLocation } from "react-router-dom"
@@ -234,7 +233,7 @@ const DailyListPage = () => {
     }
 
     const handlePlayVideo = (url: string) => {
-        setVideoModal({ open: true, url: withApiPrefix(url) })
+        setVideoModal({ open: true, url })
     }
 
     const handleDeleteGroup = async (groupId: string) => {
@@ -407,11 +406,7 @@ const DailyListPage = () => {
                                                             <Avatar
                                                                 src={
                                                                     shareGroup.avatar
-                                                                        ? withApiPrefix(
-                                                                              shareGroup
-                                                                                  .avatar
-                                                                                  .url
-                                                                          )
+                                                                        ? shareGroup.avatar.url
                                                                         : undefined
                                                                 }
                                                                 icon={
@@ -450,6 +445,19 @@ const DailyListPage = () => {
                                                                         }}
                                                                     >
                                                                         {shareGroup.title}
+                                                                    </div>
+                                                                )}
+                                                                {shareGroup.content && (
+                                                                    <div
+                                                                        style={{
+                                                                            fontSize: 13,
+                                                                            marginTop: 4,
+                                                                            opacity: 0.75,
+                                                                            whiteSpace: "pre-wrap",
+                                                                            wordBreak: "break-word",
+                                                                        }}
+                                                                    >
+                                                                        {shareGroup.content}
                                                                     </div>
                                                                 )}
                                                                 <div
@@ -584,9 +592,7 @@ const DailyListPage = () => {
                                                                                         {isSingleVideo ? (
                                                                                             <AutoPlayVideo
                                                                                                 src={
-                                                                                                    withApiPrefix(
-                                                                                                        file.url
-                                                                                                    )
+                                                                                                    file.url
                                                                                                 }
                                                                                                 className={
                                                                                                     style[
@@ -598,9 +604,7 @@ const DailyListPage = () => {
                                                                                             <>
                                                                                                 <video
                                                                                                     src={
-                                                                                                        withApiPrefix(
-                                                                                                            file.url
-                                                                                                        )
+                                                                                                        file.url
                                                                                                     }
                                                                                                     className={
                                                                                                         style[
@@ -623,9 +627,7 @@ const DailyListPage = () => {
                                                                                 ) : (
                                                                                     <Image
                                                                                         src={
-                                                                                            withApiPrefix(
-                                                                                                file.url
-                                                                                            )
+                                                                                            file.url
                                                                                         }
                                                                                         alt={
                                                                                             file.primaryName

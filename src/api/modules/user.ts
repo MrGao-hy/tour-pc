@@ -2,7 +2,6 @@ import http from "@/api/request"
 import axios from "axios"
 import cookie from "@/config/cookie"
 import config from "@/config"
-import { stripApiPrefix } from "@/utils/url"
 import type { ToolTipDataVo } from "components/EchartCard/TheMap"
 import type {
     UserVo,
@@ -13,19 +12,6 @@ import type {
     ShareGroup,
     ShareFile,
 } from "@/typing"
-
-/** 统一文件地址为不带前缀的 /file/... 形式，页面渲染时用 withApiPrefix 拼回 */
-const normalizeShare = (share: ShareGroup): ShareGroup => ({
-    ...share,
-    avatar: share.avatar
-        ? { ...share.avatar, url: stripApiPrefix(share.avatar.url) }
-        : share.avatar,
-    shareUrl: stripApiPrefix(share.shareUrl),
-    files: (share.files || []).map(f => ({
-        ...f,
-        url: stripApiPrefix(f.url),
-    })),
-})
 
 /**
  * 用户注册
@@ -174,7 +160,7 @@ const uploadShareApi = (
     })
     if (title) formData.append("title", title)
     if (content) formData.append("content", content)
-    return http.post("daily/share/upload", formData).then((data: any) => normalizeShare(data))
+    return http.post("daily/share/upload", formData)
 }
 
 /**
@@ -185,16 +171,11 @@ const queryShareListApi = (
     size: number,
     title?: string
 ): Promise<Page<ShareGroup>> => {
-    return http
-        .post("daily/share/all", {
-            current,
-            size,
-            in: title ? { title } : undefined,
-        })
-        .then((res: any) => ({
-            ...res,
-            records: (res.records || []).map(normalizeShare),
-        }))
+    return http.post("daily/share/all", {
+        current,
+        size,
+        in: title ? { title } : undefined,
+    })
 }
 
 /**
@@ -205,36 +186,25 @@ const queryUserShareListApi = (
     current: number,
     size: number
 ): Promise<Page<ShareGroup>> => {
-    return http
-        .post("daily/share/user", {
-            current,
-            size,
-            in: { userId },
-        })
-        .then((res: any) => ({
-            ...res,
-            records: (res.records || []).map(normalizeShare),
-        }))
+    return http.post("daily/share/user", {
+        current,
+        size,
+        in: { userId },
+    })
 }
 
 /**
  * 分享详情（含文件列表）
  */
 const getShareDetailApi = (id: string): Promise<ShareGroup> => {
-    return http
-        .post("daily/share/detail", null, { params: { id } })
-        .then((data: any) => normalizeShare(data))
+    return http.post("daily/share/detail", null, { params: { id } })
 }
 
 /**
  * 某分享下的文件列表（按 sort_order）
  */
 const getShareFilesApi = (shareId: string): Promise<ShareFile[]> => {
-    return http
-        .get("daily/share/files", { params: { shareId } })
-        .then((files: any) =>
-            (files || []).map((f: ShareFile) => ({ ...f, url: stripApiPrefix(f.url) }))
-        )
+    return http.get("daily/share/files", { params: { shareId } })
 }
 
 /**

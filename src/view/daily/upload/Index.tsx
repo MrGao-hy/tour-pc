@@ -8,7 +8,6 @@ import {
     CheckCircleOutlined,
 } from "@ant-design/icons"
 import { uploadShareApi } from "@/api"
-import { withApiPrefix } from "@/utils/url"
 import style from "./index.module.scss"
 
 const UploadPage = () => {
@@ -41,7 +40,7 @@ const UploadPage = () => {
                         return {
                             ...file,
                             status: "done",
-                            url: withApiPrefix(result?.url),
+                            url: result?.url,
                         }
                     }
                     return file
@@ -63,7 +62,8 @@ const UploadPage = () => {
             setUploading(false)
             setTotalProgress(100)
         }
-    }, [fileList])
+        // title/content 必须加入依赖，否则闭包捕获旧值，先选文件后填文字时发布出去的是空内容
+    }, [fileList, title, content])
 
     const handleRemove = (file: any) => {
         setFileList(prev => prev.filter(item => item.uid !== file.uid))
