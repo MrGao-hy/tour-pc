@@ -11,8 +11,7 @@ $border-secondary: var(--ant-color-border-secondary);
     max-width: 800px;
     margin: 0 auto;
     padding: 24px;
-    max-height: 100vh;
-    overflow: scroll;
+    min-height: 100%;
 }
 
 .page-header {
@@ -218,27 +217,37 @@ $border-secondary: var(--ant-color-border-secondary);
         margin-bottom: 12px;
         padding-bottom: 12px;
         border-bottom: 1px solid $border-secondary;
+        flex-wrap: nowrap;
 
         .user-avatar {
             width: 40px;
             height: 40px;
             border: 2px solid $primary-light;
+            flex: 0 0 40px;
         }
 
         .user-info {
-            flex: 1;
+            flex: 1 1 0;
+            min-width: 0;
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
 
             .user-name {
+                flex: 0 1 auto;
+                min-width: 0;
+                max-width: 60%;
                 font-size: 14px;
                 font-weight: 600;
                 color: $text-primary;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
             .time-badge {
-                display: flex;
+                flex: 0 0 auto;
+                display: inline-flex;
                 align-items: center;
                 gap: 4px;
                 padding: 4px 8px;
@@ -247,6 +256,7 @@ $border-secondary: var(--ant-color-border-secondary);
                 border-radius: 12px;
                 font-size: 11px;
                 color: #fff;
+                white-space: nowrap;
 
                 &[data-time="morning"] {
                     background: rgba(251, 191, 36, 0.8);
@@ -263,6 +273,76 @@ $border-secondary: var(--ant-color-border-secondary);
                     color: #fff;
                 }
             }
+        }
+
+        // 删除按钮外层：固定宽度，绝不被 user-info 挤压
+        .action-wrap {
+            flex: 0 0 auto;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+
+            // Popconfirm 的裸 span wrapper
+            > span {
+                display: inline-flex;
+                align-items: center;
+            }
+        }
+    }
+
+    // ---- 文本内容块（标题 + 正文）：独立于 header 行 ----
+    .group-body {
+        margin-bottom: 12px;
+    }
+
+    .group-title {
+        margin: 0 0 6px 0;
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.5;
+        color: $text-primary;
+        // 标题最多 2 行，超出省略
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .group-content {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.7;
+        color: $text-secondary;
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+        // 折叠态：最多 3 行
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+
+        &.is-expanded {
+            display: block;
+            -webkit-line-clamp: unset;
+            overflow: visible;
+        }
+    }
+
+    .content-toggle {
+        margin-top: 4px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: $primary-color;
+        font-size: 13px;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+
+        &:hover {
+            opacity: 0.75;
         }
     }
 

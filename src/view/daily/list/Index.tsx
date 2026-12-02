@@ -26,7 +26,7 @@ import {
     CloseOutlined,
 } from "@ant-design/icons"
 import { queryShareListApi, queryUserShareListApi, deleteShareGroupApi } from "@/api"
-import type { ShareFile, ShareGroup } from "@/typing"
+import type { ShareGroup } from "@/typing"
 import { useSelector } from "react-redux"
 import { selectUserInfo } from "@/store/reducer/userSlice"
 import { useLocation } from "react-router-dom"
@@ -79,6 +79,50 @@ const AutoPlayVideo = ({
             playsInline
             preload="metadata"
         />
+    )
+}
+
+// 正文文本：默认 3 行折叠，仅当内容真的被截断时才显示"展开全文"
+const ContentText = ({ text }: { text: string }) => {
+    const ref = useRef<HTMLDivElement>(null)
+    const [expanded, setExpanded] = useState(false)
+    const [overflowing, setOverflowing] = useState(false)
+
+    useEffect(() => {
+        // 展开态下不重新检测，避免按钮消失
+        if (expanded) return
+        const el = ref.current
+        if (!el) return
+
+        const check = () => {
+            setOverflowing(el.scrollHeight > el.clientHeight + 1)
+        }
+        check()
+        const ro = new ResizeObserver(check)
+        ro.observe(el)
+        return () => ro.disconnect()
+    }, [text, expanded])
+
+    return (
+        <>
+            <div
+                ref={ref}
+                className={`${style["group-content"]} ${
+                    expanded ? style["is-expanded"] : ""
+                }`}
+            >
+                {text}
+            </div>
+            {overflowing && (
+                <button
+                    type="button"
+                    className={style["content-toggle"]}
+                    onClick={() => setExpanded(v => !v)}
+                >
+                    {expanded ? "收起" : "展开全文"}
+                </button>
+            )}
+        </>
     )
 }
 
@@ -431,35 +475,14 @@ const DailyListPage = () => {
                                                                             "user-name"
                                                                         ]
                                                                     }
+                                                                    title={
+                                                                        shareGroup.userName
+                                                                    }
                                                                 >
                                                                     {
                                                                         shareGroup.userName
                                                                     }
                                                                 </span>
-                                                                {shareGroup.title && (
-                                                                    <div
-                                                                        style={{
-                                                                            fontSize: 13,
-                                                                            marginTop: 2,
-                                                                            opacity: 0.85,
-                                                                        }}
-                                                                    >
-                                                                        {shareGroup.title}
-                                                                    </div>
-                                                                )}
-                                                                {shareGroup.content && (
-                                                                    <div
-                                                                        style={{
-                                                                            fontSize: 13,
-                                                                            marginTop: 4,
-                                                                            opacity: 0.75,
-                                                                            whiteSpace: "pre-wrap",
-                                                                            wordBreak: "break-word",
-                                                                        }}
-                                                                    >
-                                                                        {shareGroup.content}
-                                                                    </div>
-                                                                )}
                                                                 <div
                                                                     className={
                                                                         style[
@@ -492,31 +515,74 @@ const DailyListPage = () => {
                                                             </div>
                                                             {currentUserId ===
                                                                 shareGroup.userId && (
-                                                                <Popconfirm
-                                                                    title="确定删除这条日常吗？"
-                                                                    description="删除后不可恢复"
-                                                                    okText="删除"
-                                                                    cancelText="取消"
-                                                                    okButtonProps={{
-                                                                        danger: true,
-                                                                    }}
-                                                                    onConfirm={() =>
-                                                                        handleDeleteGroup(
-                                                                            shareGroup.groupId
-                                                                        )
+                                                                <span
+                                                                    className={
+                                                                        style[
+                                                                            "action-wrap"
+                                                                        ]
                                                                     }
                                                                 >
-                                                                    <Button
-                                                                        type="text"
-                                                                        danger
-                                                                        size="small"
-                                                                        icon={
-                                                                            <DeleteOutlined />
+                                                                    <Popconfirm
+                                                                        title="确定删除这条日常吗？"
+                                                                        description="删除后不可恢复"
+                                                                        okText="删除"
+                                                                        cancelText="取消"
+                                                                        okButtonProps={{
+                                                                            danger: true,
+                                                                        }}
+                                                                        onConfirm={() =>
+                                                                            handleDeleteGroup(
+                                                                                shareGroup.groupId
+                                                                            )
                                                                         }
-                                                                    />
-                                                                </Popconfirm>
+                                                                    >
+                                                                        <Button
+                                                                            type="text"
+                                                                            danger
+                                                                            size="small"
+                                                                            icon={
+                                                                                <DeleteOutlined />
+                                                                            }
+                                                                        />
+                                                                    </Popconfirm>
+                                                                </span>
                                                             )}
                                                         </div>
+
+                                                        {(shareGroup.title ||
+                                                            shareGroup.content) && (
+                                                            <div
+                                                                className={
+                                                                    style[
+                                                                        "group-body"
+                                                                    ]
+                                                                }
+                                                            >
+                                                                {shareGroup.title && (
+                                                                    <h4
+                                                                        className={
+                                                                            style[
+                                                                                "group-title"
+                                                                            ]
+                                                                        }
+                                                                        title={
+                                                                            shareGroup.title
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            shareGroup.title
+                                                                        }
+                                                                    </h4>
+                                                                )}
+                                                                {shareGroup.content && (
+                                                                    <ContentText
+                                                                        text={
+                                                                            shareGroup.content
+                                                                        }
+                                                                    />
+                                                                )}
+                                                            </div>
+                                                        )}
 
                                                         <Image.PreviewGroup>
                                                         <div
