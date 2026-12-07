@@ -7,5 +7,5 @@ import type { IGeoJson } from "@/typing";
  * @param code 编码
  * */
 export const queryChinaMapApi = (code: number): Promise<IGeoJson> => {
-    return http.get(`aliyun/areas_v3/bound/geojson?code=${code}_full`)
+    return http.get(`/aliyun/areas_v3/bound/geojson?code=${code}_full`)
 }
