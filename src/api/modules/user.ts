@@ -89,10 +89,14 @@ const getUserListApi = (
 }
 
 /**
- * 条件搜索用户
+ * 条件搜索用户（分页，与列表接口同构返回 Page）
  */
-const selectUserInfoApi = (param: UserInfoType): Promise<UserInfoType[]> => {
-    return http.post("user/search", param)
+const selectUserInfoApi = (
+    param: UserInfoType,
+    current: number,
+    size: number
+): Promise<Page<UserInfoType>> => {
+    return http.post("user/search", { ...param, current, size })
 }
 
 /**

@@ -3,7 +3,6 @@ import {
     Col,
     Card,
     Table,
-    TableColumnsType,
     TableProps,
     Space,
     Button,
@@ -28,7 +27,7 @@ import { Link } from "react-router-dom"
 import TheSearch from "./components/TheSearch"
 import TheRoleTag from "@/components/TheRoleTag/TheRoleTag"
 import config from "@/config"
-import { deepClone, getAge } from "@/utils"
+import { getAge } from "@/utils"
 import { UserOutlined } from "@ant-design/icons"
 import { useDispatch, useSelector } from "react-redux"
 import { selectCurrent, setCurrent } from "@/store/reducer/userSlice"
@@ -111,6 +110,8 @@ const UserList = () => {
         size: config.pageSize,
         total: 0,
     })
+    // 当前生效的搜索条件；非空表示处于搜索分页模式，翻页时按条件请求
+    const [searchParams, setSearchParams] = useState<UserInfoType | null>(null)
     const dispatch: AppDispatch = useDispatch()
 
     useEffect(() => {
@@ -131,6 +132,7 @@ const UserList = () => {
     const onResetUserInput = async () => {
         const firstPage = 1
         const size = page.size
+        setSearchParams(null)
         dispatch(setCurrent(firstPage))
         const total = await userListService(firstPage, size)
         setPage(prev => ({
@@ -151,25 +153,23 @@ const UserList = () => {
         )
 
     /**
-     * 搜索请求接口；条件全空时按重置处理，避免走不分页的搜索接口
+     * 搜索请求接口（分页，后端仅返回当前页）；条件全空时按重置处理
      * */
     const onSearchUserInput = async (e: UserInfoType) => {
         if (isEmptyCondition(e)) {
             await onResetUserInput()
             return
         }
-        const res = await selectUserInfoApi(e)
-        setUserList(
-            res.map(item => ({
-                ...item,
-                key: item.id,
-                age: getAge(item.birthDate),
-            }))
-        )
-        setPage({
-            ...page,
-            total: res.length,
-        })
+        setSearchParams(e)
+        const firstPage = 1
+        dispatch(setCurrent(firstPage))
+        const res = await selectUserInfoApi(e, firstPage, page.size)
+        setUserList(mapUserList(res.records))
+        setPage(prev => ({
+            ...prev,
+            current: firstPage,
+            total: res.total,
+        }))
     }
 
     /**
@@ -209,7 +209,7 @@ const UserList = () => {
     }
 
     /**
-     * 分页查询函数
+     * 分页查询函数；搜索模式下按搜索条件翻页，否则走完整列表
      * */
     const onChange = async (current: number, pageSize: number) => {
         setPage(prevPage => ({
@@ -219,6 +219,15 @@ const UserList = () => {
         }))
         // 存储当前页保存到本地
         dispatch(setCurrent(current))
+        if (searchParams) {
+            const res = await selectUserInfoApi(searchParams, current, pageSize)
+            setUserList(mapUserList(res.records))
+            setPage(prevPage => ({
+                ...prevPage,
+                total: res.total,
+            }))
+            return
+        }
         await userListService(current, pageSize)
     }
 
@@ -267,15 +276,17 @@ const UserList = () => {
      * */
     const userListService = async (current: number, size: number) => {
         const res = await getUserListApi(current, size)
-        setUserList(
-            res.records.map(item => ({
-                ...item,
-                key: item.id,
-                age: getAge(item.birthDate),
-            }))
-        )
+        setUserList(mapUserList(res.records))
         return res.total
     }
+
+    /** 统一映射表格数据：补 key 与年龄 */
+    const mapUserList = (records: UserInfoType[]): UserInfoType[] =>
+        records.map(item => ({
+            ...item,
+            key: item.id,
+            age: getAge(item.birthDate),
+        }))
 
     const formatEmpty = (value: any): any => {
         if (

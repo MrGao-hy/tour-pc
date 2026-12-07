@@ -112,7 +112,7 @@ const TheSearch = (props: PropsType): React.ReactElement => {
                      label="邮箱" />
         <ProFormText name="idCard"
                      label="身份证号" />
-          <ProFormDatePicker.Year name="birthDate" label="年" />
+          <ProFormDatePicker.Year name="birthYear" label="年" />
       </QueryFilter>
     </>
   )
