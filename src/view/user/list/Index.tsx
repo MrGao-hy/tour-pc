@@ -22,7 +22,7 @@ import {
     exportUserExcelApi,
 } from "@/api"
 import { withApiPrefix } from "@/utils/url"
-import type { RoleType, UserInfoType } from "@/typing"
+import type { PageOrderType, RoleType, UserInfoType } from "@/typing"
 import { Link } from "react-router-dom"
 import TheSearch from "./components/TheSearch"
 import TheRoleTag from "@/components/TheRoleTag/TheRoleTag"
@@ -112,6 +112,8 @@ const UserList = () => {
     })
     // 当前生效的搜索条件；非空表示处于搜索分页模式，翻页时按条件请求
     const [searchParams, setSearchParams] = useState<UserInfoType | null>(null)
+    // 服务端排序参数（表头点击排序时更新，请求时透传给后端）
+    const [sortOrders, setSortOrders] = useState<PageOrderType[]>([])
     const dispatch: AppDispatch = useDispatch()
 
     useEffect(() => {
@@ -133,6 +135,7 @@ const UserList = () => {
         const firstPage = 1
         const size = page.size
         setSearchParams(null)
+        setSortOrders([])
         dispatch(setCurrent(firstPage))
         const total = await userListService(firstPage, size)
         setPage(prev => ({
@@ -163,7 +166,7 @@ const UserList = () => {
         setSearchParams(e)
         const firstPage = 1
         dispatch(setCurrent(firstPage))
-        const res = await selectUserInfoApi(e, firstPage, page.size)
+        const res = await selectUserInfoApi(e, firstPage, page.size, sortOrders)
         setUserList(mapUserList(res.records))
         setPage(prev => ({
             ...prev,
@@ -220,7 +223,12 @@ const UserList = () => {
         // 存储当前页保存到本地
         dispatch(setCurrent(current))
         if (searchParams) {
-            const res = await selectUserInfoApi(searchParams, current, pageSize)
+            const res = await selectUserInfoApi(
+                searchParams,
+                current,
+                pageSize,
+                sortOrders
+            )
             setUserList(mapUserList(res.records))
             setPage(prevPage => ({
                 ...prevPage,
@@ -229,6 +237,46 @@ const UserList = () => {
             return
         }
         await userListService(current, pageSize)
+    }
+
+    /**
+     * 表头排序（服务端排序）：更新排序参数并回到第一页重新请求
+     * */
+    const onTableChange: TableProps<UserInfoType>["onChange"] = (
+        _pagination,
+        _filters,
+        sorter,
+        extra
+    ) => {
+        if (extra.action !== "sort") return
+        const single = Array.isArray(sorter) ? sorter[0] : sorter
+        const orders: PageOrderType[] =
+            single?.field && single?.order
+                ? [
+                      {
+                          key: String(single.field),
+                          order: single.order === "descend" ? "desc" : "asc",
+                      },
+                  ]
+                : []
+        setSortOrders(orders)
+        const firstPage = 1
+        dispatch(setCurrent(firstPage))
+        if (searchParams) {
+            selectUserInfoApi(searchParams, firstPage, page.size, orders).then(
+                res => {
+                    setUserList(mapUserList(res.records))
+                    setPage(prev => ({
+                        ...prev,
+                        current: firstPage,
+                        total: res.total,
+                    }))
+                }
+            )
+            return
+        }
+        userListService(firstPage, page.size, orders)
+        setPage(prev => ({ ...prev, current: firstPage }))
     }
 
     /**
@@ -272,10 +320,14 @@ const UserList = () => {
     }
 
     /**
-     * 请求列表接口
+     * 请求列表接口（orders 服务端排序参数，默认读当前排序状态）
      * */
-    const userListService = async (current: number, size: number) => {
-        const res = await getUserListApi(current, size)
+    const userListService = async (
+        current: number,
+        size: number,
+        orders: PageOrderType[] = sortOrders
+    ) => {
+        const res = await getUserListApi(current, size, orders)
         setUserList(mapUserList(res.records))
         return res.total
     }
@@ -322,7 +374,6 @@ const UserList = () => {
             dataIndex: "userName",
             key: "userName",
             fixed: "left",
-            sorter: true,
         },
         {
             title: "头像",
@@ -355,9 +406,21 @@ const UserList = () => {
         { title: "邮箱", dataIndex: "email", key: "email", width: 240 },
         { title: "出生日期", dataIndex: "birthDate", key: "birthDate" },
         { title: "性别", dataIndex: "sex", key: "sex" },
-        { title: "年龄", dataIndex: "age", key: "age" },
+        {
+            title: "年龄",
+            dataIndex: "age",
+            key: "age",
+            // 服务端排序：后端按出生日期反向换算（年龄升序 = 生日降序）
+            sorter: true,
+        },
         { title: "星座", dataIndex: "constellation", key: "constellation" },
-        { title: "注册时间", dataIndex: "createTime", key: "createTime" },
+        {
+            title: "注册时间",
+            dataIndex: "createTime",
+            key: "createTime",
+            // 服务端排序：后端按 create_time 排序
+            sorter: true,
+        },
         {
             title: "签名",
             dataIndex: "signature",
@@ -425,6 +488,7 @@ const UserList = () => {
                     dataSource={userList}
                     scroll={{ y: 305, x: 3500 }}
                     size={"small"}
+                    onChange={onTableChange}
                     pagination={{
                         current: page.current,
                         showSizeChanger: true,

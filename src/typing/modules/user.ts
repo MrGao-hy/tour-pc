@@ -49,6 +49,12 @@ export type ImageType = {
   url: string;
 }
 
+/** 列表排序项：key 为后端白名单字段（age 按出生日期换算，createTime 注册时间） */
+export type PageOrderType = {
+  key: "age" | "createTime";
+  order: "asc" | "desc";
+}
+
 interface UserInfoType extends UserVo, UserIdVo {
   /** 姓名 */
   name?: string;

@@ -8,6 +8,7 @@ import type {
     UserInfoType,
     UserIdVo,
     Page,
+    PageOrderType,
     ImageType,
     ShareGroup,
     ShareFile,
@@ -79,13 +80,14 @@ const setUserLoginStatusApi = (
 }
 
 /**
- * 查看所有用户
+ * 查看所有用户（orders 服务端排序，key 白名单 age / createTime）
  */
 const getUserListApi = (
     current: number,
-    size: number
+    size: number,
+    orders: PageOrderType[] = []
 ): Promise<Page<UserInfoType>> => {
-    return http.post("user/list", { current, size })
+    return http.post("user/list", { current, size, orders })
 }
 
 /**
@@ -94,9 +96,10 @@ const getUserListApi = (
 const selectUserInfoApi = (
     param: UserInfoType,
     current: number,
-    size: number
+    size: number,
+    orders: PageOrderType[] = []
 ): Promise<Page<UserInfoType>> => {
-    return http.post("user/search", { ...param, current, size })
+    return http.post("user/search", { ...param, current, size, orders })
 }
 
 /**
