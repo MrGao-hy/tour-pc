@@ -16,7 +16,7 @@ const DefaultLayout = () => {
         <TheHeader />
         {/*<LocalSettingsDrawer />*/ }
         <TheContent />
-        <TheFooter />
+        {/*<TheFooter />*/}
       </Layout>
     </Layout>
   );

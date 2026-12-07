@@ -41,7 +41,10 @@ code {
 
 .site-layout {
     height: 100vh;
-    overflow: scroll;
+    /* auto：仅在真正溢出时出现滚动条；
+   用 scroll 会强制常驻横向滚动条槽，占掉十几px高度，
+   导致按 100vh 精确计算高度的页面（如日常列表页）产生轻微纵向滚动 */
+    overflow: auto;
 }
 
 .site-content {

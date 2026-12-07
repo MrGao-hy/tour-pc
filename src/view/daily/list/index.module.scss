@@ -8,10 +8,15 @@ $border-color: var(--ant-color-border);
 $border-secondary: var(--ant-color-border-secondary);
 
 .list-page {
-    max-width: 800px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 24px;
-    min-height: 100%;
+    // 左右 32px：避免左侧卡片视觉上紧贴边绠
+    padding: 24px 32px;
+    // 固定为可视区高度（页头 64px + site-content 上边距 16px）：
+    // 页面整体不滚动，左侧用户卡片静止，右侧内容流独立滚动
+    height: calc(100vh - 80px);
+    display: flex;
+    flex-direction: column;
 }
 
 .page-header {
@@ -56,6 +61,30 @@ $border-secondary: var(--ant-color-border-secondary);
         border-radius: 10px !important;
         box-shadow: 0 4px 12px rgba($primary-color, 0.3);
     }
+}
+
+// 两栏布局：左侧详情人卡片（静止） + 右侧日常流（独立滚动）
+.page-main {
+    display: flex;
+    // stretch 让右列高度受容器约束，overflow-y 才能生效；左列卡片随内容自适应
+    align-items: stretch;
+    gap: 24px;
+    flex: 1;
+    min-height: 0;
+}
+
+.page-feed {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    // 给滚动条留出空隙，不贴住内容
+    padding-right: 4px;
+}
+
+.profile-aside {
+    width: 300px;
+    flex-shrink: 0;
+    order: -1; // 卡片固定在左侧（窄屏堆叠时也在顶部）
 }
 
 .stats-card {
@@ -549,6 +578,26 @@ $border-secondary: var(--ant-color-border-secondary);
     to {
         opacity: 1;
         transform: translateY(0);
+    }
+}
+
+@media (max-width: 992px) {
+    // 窄屏恢复普通整体滚动，卡片堆叠到顶部
+    .list-page {
+        height: auto;
+    }
+
+    .page-main {
+        flex-direction: column;
+    }
+
+    .page-feed {
+        overflow: visible;
+        padding-right: 0;
+    }
+
+    .profile-aside {
+        width: 100%;
     }
 }
 

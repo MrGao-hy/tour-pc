@@ -25,11 +25,16 @@ import {
     DeleteOutlined,
     CloseOutlined,
 } from "@ant-design/icons"
-import { queryShareListApi, queryUserShareListApi, deleteShareGroupApi } from "@/api"
+import {
+    queryShareListApi,
+    queryUserShareListApi,
+    deleteShareGroupApi,
+} from "@/api"
 import type { ShareGroup } from "@/typing"
 import { useSelector } from "react-redux"
 import { selectUserInfo } from "@/store/reducer/userSlice"
 import { useLocation } from "react-router-dom"
+import TheProfile from "./components/TheProfile"
 import style from "./index.module.scss"
 
 interface GroupedGroups {
@@ -336,6 +341,8 @@ const DailyListPage = () => {
                 </Space>
             </div>
 
+            <div className={style["page-main"]}>
+                <div className={style["page-feed"]}>
             <div className={style["stats-card"]}>
                 <div className={style["stat-item"]}>
                     <div className={style["stat-icon"]}>
@@ -844,6 +851,17 @@ const DailyListPage = () => {
                     <p>已经到底了</p>
                 </div>
             )}
+            </div>
+
+                {/* 左侧详情人信息：路由携带 userId 时展示该用户，否则展示登录人 */}
+                <aside className={style["profile-aside"]}>
+                    <TheProfile
+                        userId={userId}
+                        fallbackName={userName}
+                        currentUserId={currentUserId}
+                    />
+                </aside>
+            </div>
         </div>
     )
 }
