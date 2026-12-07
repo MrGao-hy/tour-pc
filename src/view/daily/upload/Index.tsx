@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react"
+import { useState, useCallback, useMemo, useRef } from "react"
 import { Upload, Button, Spin, Tag, Progress, notification, Input } from "antd"
 import {
     UploadOutlined,
@@ -6,67 +6,139 @@ import {
     VideoCameraOutlined,
     PlusOutlined,
     CheckCircleOutlined,
+    StopOutlined,
+    PauseCircleOutlined,
 } from "@ant-design/icons"
-import { uploadShareApi } from "@/api"
+import { createShareApi } from "@/api"
+import {
+    uploadFileByChunks,
+    discardChunkUpload,
+    ChunkUploadAbortError,
+} from "@/utils/chunkUpload"
 import style from "./index.module.scss"
 
 const UploadPage = () => {
     const [fileList, setFileList] = useState<any[]>([])
     const [uploading, setUploading] = useState(false)
-    const [totalProgress, setTotalProgress] = useState(0)
+    const [currentName, setCurrentName] = useState("")
     const [title, setTitle] = useState("")
     const [content, setContent] = useState("")
+    // 取消上传的控制器：abort 后分片请求中断，已传分片保留供续传
+    const cancelRef = useRef<AbortController | null>(null)
+
+    // 整体进度由各文件进度派生
+    const totalProgress = useMemo(() => {
+        if (fileList.length === 0) return 0
+        const sum = fileList.reduce(
+            (acc, file) => acc + (file.status === "done" ? 100 : file.percent || 0),
+            0
+        )
+        return Math.round(sum / fileList.length)
+    }, [fileList])
 
     const handleUpload = useCallback(async () => {
-        const filesToUpload = fileList.filter(file => file.status !== "done")
-        if (filesToUpload.length === 0) {
+        const itemsToUpload = fileList.filter(file => file.status !== "done")
+        if (itemsToUpload.length === 0) {
             notification.warning({ message: "请选择要上传的文件" })
             return
         }
 
+        const controller = new AbortController()
+        cancelRef.current = controller
         setUploading(true)
-        setTotalProgress(0)
+
+        // 中断后把仍在 uploading 的项还原，避免列表一直转圈
+        const resetUploadingItems = () =>
+            setFileList(prev =>
+                prev.map(file =>
+                    file.status === "uploading"
+                        ? { ...file, status: undefined, percent: undefined }
+                        : file
+                )
+            )
 
         try {
-            const originFiles = filesToUpload.map(file => file.originFileObj)
-            const res = await uploadShareApi(originFiles, title, content)
-            const results = res.files || []
-            const successCount = results.length
-
-            setFileList(prev =>
-                prev.map(file => {
-                    if (file.status !== "done") {
-                        const result = results.shift()
-                        return {
-                            ...file,
-                            status: "done",
-                            url: result?.url,
-                        }
-                    }
-                    return file
+            const fileIds: string[] = []
+            // 逐个文件分片上传（文件内分片并发），完成后按顺序收集文件 id
+            for (const item of itemsToUpload) {
+                const file = item.originFileObj as File
+                setCurrentName(file.name)
+                setFileList(prev =>
+                    prev.map(f =>
+                        f.uid === item.uid ? { ...f, status: "uploading", percent: 0 } : f
+                    )
+                )
+                const res = await uploadFileByChunks(file, {
+                    source: "daily_share",
+                    signal: controller.signal,
+                    onProgress: percent =>
+                        setFileList(prev =>
+                            prev.map(f =>
+                                f.uid === item.uid
+                                    ? { ...f, percent: Math.floor(percent) }
+                                    : f
+                            )
+                        ),
                 })
-            )
+                fileIds.push(res.id)
+                setFileList(prev =>
+                    prev.map(f =>
+                        f.uid === item.uid
+                            ? { ...f, status: "done", percent: 100, url: res.url }
+                            : f
+                    )
+                )
+            }
+
+            // 全部文件入库后按 fileIds 顺序创建分享（服务端取第一个文件作封面）
+            await createShareApi(fileIds, title, content)
 
             notification.success({
                 message: "发布成功",
-                description: `「${title || "未命名日常"}」已发布，共 ${successCount} 个文件`,
+                description: `「${title || "未命名日常"}」已发布，共 ${fileIds.length} 个文件`,
             })
             setTitle("")
             setContent("")
         } catch (error) {
-            notification.error({
-                message: "上传失败",
-                description: "文件上传失败，请重试",
-            })
+            resetUploadingItems()
+            if (error instanceof ChunkUploadAbortError || controller.signal.aborted) {
+                notification.info({
+                    message: "已暂停上传",
+                    description: "已传分片已保留，重新选择同一文件将从断点继续",
+                })
+            } else {
+                notification.error({
+                    message: "上传失败",
+                    description: "分片上传失败，已传部分已保留，重试同一文件将自动续传",
+                })
+            }
         } finally {
             setUploading(false)
-            setTotalProgress(100)
+            setCurrentName("")
+            cancelRef.current = null
         }
         // title/content 必须加入依赖，否则闭包捕获旧值，先选文件后填文字时发布出去的是空内容
     }, [fileList, title, content])
 
+    const handleCancel = () => {
+        cancelRef.current?.abort()
+    }
+
     const handleRemove = (file: any) => {
+        // 上传中的文件不允许移除，先取消上传
+        if (uploading && file.status === "uploading") return false
+        const origin = file.originFileObj as File | undefined
+        // 移除即放弃：中止服务端已传分片并清理本地断点
+        if (origin) discardChunkUpload(origin).catch(() => {})
         setFileList(prev => prev.filter(item => item.uid !== file.uid))
+    }
+
+    const handleClear = () => {
+        fileList.forEach(file => {
+            const origin = file.originFileObj as File | undefined
+            if (origin) discardChunkUpload(origin).catch(() => {})
+        })
+        setFileList([])
     }
 
     return (
@@ -128,28 +200,36 @@ const UploadPage = () => {
                         className={style["upload-progress"]}
                     />
                     <span className={style["progress-text"]}>
-                        正在上传... {totalProgress}%
+                        {currentName
+                            ? `正在分片上传「${currentName}」... ${totalProgress}%`
+                            : `正在上传... ${totalProgress}%`}
                     </span>
                 </div>
             )}
 
             <div className={style["action-bar"]}>
                 <Button
-                    onClick={() => setFileList([])}
-                    disabled={fileList.length === 0}
+                    onClick={handleClear}
+                    disabled={uploading || fileList.length === 0}
                 >
                     清空
                 </Button>
-                <Button
-                    type="primary"
-                    onClick={handleUpload}
-                    loading={uploading}
-                    disabled={fileList.length === 0}
-                    className={style["upload-btn"]}
-                >
-                    <UploadOutlined />
-                    上传 ({fileList.length})
-                </Button>
+                {uploading ? (
+                    <Button danger onClick={handleCancel}>
+                        <StopOutlined />
+                        取消上传
+                    </Button>
+                ) : (
+                    <Button
+                        type="primary"
+                        onClick={handleUpload}
+                        disabled={fileList.length === 0}
+                        className={style["upload-btn"]}
+                    >
+                        <UploadOutlined />
+                        上传 ({fileList.length})
+                    </Button>
+                )}
             </div>
 
             <div className={style["tips-card"]}>
@@ -167,6 +247,15 @@ const UploadPage = () => {
                     <div>
                         <p className={style["tip-title"]}>视频上传</p>
                         <p className={style["tip-desc"]}>支持 MP4 短视频上传</p>
+                    </div>
+                </div>
+                <div className={style["tip-item"]}>
+                    <PauseCircleOutlined className={style["tip-icon"]} />
+                    <div>
+                        <p className={style["tip-title"]}>断点续传</p>
+                        <p className={style["tip-desc"]}>
+                            大文件自动切片并发上传，中断后重选同一文件可续传
+                        </p>
                     </div>
                 </div>
             </div>

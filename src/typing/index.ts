@@ -5,3 +5,4 @@ export * from "./modules/role";
 export * from "./modules/config";
 export * from "./modules/mount";
 export * from "./modules/map";
+export * from "./modules/file";

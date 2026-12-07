@@ -168,6 +168,17 @@ const uploadShareApi = (
 }
 
 /**
+ * 从已上传文件创建分享（配合分片上传：先 /file/upload/complete 拿到文件 id）
+ */
+const createShareApi = (
+    fileIds: string[],
+    title?: string,
+    content?: string
+): Promise<ShareGroup> => {
+    return http.post("daily/share/create", { fileIds, title, content })
+}
+
+/**
  * 分页查询日常分享列表
  */
 const queryShareListApi = (
@@ -240,6 +251,7 @@ export {
     exportUserExcelApi,
     updateUserInfoApi,
     uploadShareApi,
+    createShareApi,
     queryShareListApi,
     queryUserShareListApi,
     getShareDetailApi,
