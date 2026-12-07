@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { Spin, Row, Col } from 'antd';
 import cookie from "@/config/cookie";
 import config from "@/config";
@@ -11,7 +11,6 @@ import config from "@/config";
  */
 // eslint-disable-next-line no-undef
 export default function AuthRoute({ children }: { children: JSX.Element }) {
-  const navigate = useNavigate();
   const token = cookie.get(config.prefix + "token");
   // const { data: tokenIsValid, loading } = useRequest(fetchIsTokenValid, {
     // If you need to require authentication each time you switch routes, open the following two lines of comments.
@@ -21,8 +20,7 @@ export default function AuthRoute({ children }: { children: JSX.Element }) {
   
 
   if (!token) {
-    navigate("/login");
-    return;
+    return <Navigate to="/login" replace />;
   }
 
   return children;
