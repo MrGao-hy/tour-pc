@@ -6,3 +6,4 @@ export * from "./modules/config";
 export * from "./modules/mount";
 export * from "./modules/map";
 export * from "./modules/file";
+export * from "./modules/tag";

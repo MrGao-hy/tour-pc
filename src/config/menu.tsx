@@ -6,7 +6,7 @@ import {
     TeamOutlined,
     RobotOutlined,
     MedicineBoxOutlined,
-    CameraOutlined,
+    CameraOutlined
 } from "@ant-design/icons"
 import type { MenuProps } from "antd"
 
@@ -16,7 +16,7 @@ export const menus: MenuItem[] = [
     {
         label: "首页",
         key: "/",
-        icon: <HomeOutlined />,
+        icon: <HomeOutlined />
     },
     {
         label: "用户信息",
@@ -25,13 +25,13 @@ export const menus: MenuItem[] = [
         children: [
             {
                 label: "用户列表",
-                key: "/user/list",
+                key: "/user/list"
             },
             {
                 label: "用户详情",
-                key: "/user/detail",
-            },
-        ],
+                key: "/user/detail"
+            }
+        ]
     },
     {
         label: "每日日常",
@@ -40,13 +40,13 @@ export const menus: MenuItem[] = [
         children: [
             {
                 label: "上传日常",
-                key: "/daily/upload",
+                key: "/daily/upload"
             },
             {
                 label: "日常列表",
-                key: "/daily/list",
-            },
-        ],
+                key: "/daily/list"
+            }
+        ]
     },
     {
         label: "百宝箱",
@@ -55,13 +55,13 @@ export const menus: MenuItem[] = [
         children: [
             {
                 label: "图片邮集",
-                key: "/tools/image",
+                key: "/tools/image"
             },
             {
                 label: "查询列表",
-                key: "/list/table-list",
-            },
-        ],
+                key: "/list/table-list"
+            }
+        ]
     },
     {
         label: "chatGPT",
@@ -70,28 +70,13 @@ export const menus: MenuItem[] = [
         children: [
             {
                 label: "AI聊天",
-                key: "/chatGPT/chatList",
+                key: "/chatGPT/chatList"
             },
             {
                 label: "豆包AI",
-                key: "/chatGPT/chatGPT",
-            },
-        ],
-    },
-    {
-        label: "应用",
-        key: "apply",
-        icon: <AppstoreOutlined />,
-        children: [
-            {
-                label: "应用列表",
-                key: "/apply/list",
-            },
-            {
-                label: "创建应用",
-                key: "/apply/create",
-            },
-        ],
+                key: "/chatGPT/chatGPT"
+            }
+        ]
     },
     {
         label: "系统设置",
@@ -99,13 +84,9 @@ export const menus: MenuItem[] = [
         icon: <SettingOutlined />,
         children: [
             {
-                label: "代码模块",
-                key: "/setting/modules",
-            },
-            {
-                label: "编辑js代码",
-                key: "/setting/editCode",
-            },
-        ],
-    },
+                label: "标签列表",
+                key: "/setting/tag/list"
+            }
+        ]
+    }
 ]
