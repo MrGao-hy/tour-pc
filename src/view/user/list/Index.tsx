@@ -10,7 +10,9 @@ import {
     Checkbox,
     Avatar,
     Tag,
-    notification,
+    Switch,
+    Select,
+    notification
 } from "antd"
 import React, { useState, useEffect, Dispatch, SetStateAction } from "react"
 import {
@@ -20,12 +22,20 @@ import {
     selectUserInfoApi,
     setUserLoginStatusApi,
     exportUserExcelApi,
+    getTagListApi,
+    setUserTagsApi
 } from "@/api"
 import { withApiPrefix } from "@/utils/url"
-import type { PageOrderType, RoleType, UserInfoType } from "@/typing"
+import type {
+    PageOrderType,
+    RoleType,
+    TagType,
+    UserInfoType
+} from "@/typing"
 import { Link } from "react-router-dom"
 import TheSearch from "./components/TheSearch"
 import TheRoleTag from "@/components/TheRoleTag/TheRoleTag"
+import TheSexIcon from "@/components/TheSexIcon/TheSexIcon"
 import config from "@/config"
 import { getAge } from "@/utils"
 import { UserOutlined } from "@ant-design/icons"
@@ -39,7 +49,7 @@ interface ActionPropsType {
     record: UserInfoType
     handleOpenModal: (e: UserInfoType) => void
     setCheckRole: Dispatch<SetStateAction<number[]>>
-    onToggleLogin: (e: UserInfoType) => void
+    onSetTags: (e: UserInfoType) => void
 }
 
 /**
@@ -49,7 +59,7 @@ const ActionComponent = ({
     record,
     handleOpenModal,
     setCheckRole,
-    onToggleLogin,
+    onSetTags
 }: ActionPropsType) => {
     /**
      * 打卡对话框
@@ -72,6 +82,14 @@ const ActionComponent = ({
                 >
                     设置权限
                 </Button>
+                <Button
+                    type="primary"
+                    ghost
+                    size={"small"}
+                    onClick={() => onSetTags(record)}
+                >
+                    设置标签
+                </Button>
                 <Link to={"/user/detail"} state={{ id: record.id }}>
                     <Button type="primary" ghost size={"small"}>
                         查看
@@ -85,13 +103,6 @@ const ActionComponent = ({
                         查看日常
                     </Button>
                 </Link>
-                <Button
-                    size={"small"}
-                    danger={record.loginEnabled !== false}
-                    onClick={() => onToggleLogin(record)}
-                >
-                    {record.loginEnabled === false ? "启用登录" : "禁用登录"}
-                </Button>
             </Space>
         </>
     )
@@ -103,12 +114,17 @@ const UserList = () => {
     const [openModal, setOpenModal] = useState(false)
     const [roleList, setRoleList] = useState<RoleType[]>([])
     const [checkRole, setCheckRole] = useState<number[]>([])
+    // 标签管理：全部标签、当前用户已选标签、弹窗开关与目标用户 id
+    const [tagList, setTagList] = useState<TagType[]>([])
+    const [checkTags, setCheckTags] = useState<number[]>([])
+    const [openTagModal, setOpenTagModal] = useState(false)
+    const [tagUserId, setTagUserId] = useState("")
     const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
     const current = useSelector(selectCurrent)
     const [page, setPage] = useState({
         current,
         size: config.pageSize,
-        total: 0,
+        total: 0
     })
     // 当前生效的搜索条件；非空表示处于搜索分页模式，翻页时按条件请求
     const [searchParams, setSearchParams] = useState<UserInfoType | null>(null)
@@ -120,11 +136,14 @@ const UserList = () => {
         userListService(page.current, page.size).then(res => {
             setPage(prevPage => ({
                 ...prevPage,
-                total: res,
+                total: res
             }))
         })
         getRoleListApi().then(res => {
             setRoleList(res)
+        })
+        getTagListApi().then(res => {
+            setTagList(res)
         })
     }, [])
 
@@ -141,7 +160,7 @@ const UserList = () => {
         setPage(prev => ({
             ...prev,
             current: firstPage,
-            total,
+            total
         }))
     }
 
@@ -171,7 +190,7 @@ const UserList = () => {
         setPage(prev => ({
             ...prev,
             current: firstPage,
-            total: res.total,
+            total: res.total
         }))
     }
 
@@ -196,9 +215,67 @@ const UserList = () => {
     const onSelectRole = async () => {
         await bindLimitsApi({
             userId: id,
-            roleIds: checkRole,
+            roleIds: checkRole
         })
         setOpenModal(false)
+    }
+
+    /**
+     * 打开标签弹窗并回显该用户已有标签（列表接口已返回 tags，直接回显）
+     * */
+    const onSetTags = (record: UserInfoType) => {
+        setTagUserId(record.id as string)
+        setCheckTags(record.tags?.map(item => item.id) ?? [])
+        setOpenTagModal(true)
+    }
+
+    /**
+     * 选择标签
+     * */
+    const onChangeTag = (e: number[]) => {
+        setCheckTags(e)
+    }
+
+    /**
+     * 下拉框选中项渲染为带颜色的 Tag（与列表标签列展示一致）
+     * */
+    const renderTagOption = (props: any) => {
+        const { label, value, closable, onClose } = props
+        const color = tagList.find(item => item.id === value)?.color
+        return (
+            <Tag
+                color={color || "blue"}
+                closable={closable}
+                onClose={onClose}
+                style={{ marginInlineEnd: 4 }}
+            >
+                {label}
+            </Tag>
+        )
+    }
+
+    /**
+     * 保存用户标签（后端全量替换，空数组即清空），保存后刷新当前页列表
+     * */
+    const onSaveUserTags = async () => {
+        try {
+            await setUserTagsApi(tagUserId, checkTags)
+            setOpenTagModal(false)
+            notification.success({ message: "标签设置成功" })
+            if (searchParams) {
+                const res = await selectUserInfoApi(
+                    searchParams,
+                    page.current,
+                    page.size,
+                    sortOrders
+                )
+                setUserList(mapUserList(res.records))
+            } else {
+                await userListService(page.current, page.size)
+            }
+        } catch {
+            notification.error({ message: "标签设置失败" })
+        }
     }
 
     /**
@@ -208,7 +285,7 @@ const UserList = () => {
         selectedRowKeys,
         onChange: (newSelectedRowKeys: React.Key[]) => {
             setSelectedRowKeys(newSelectedRowKeys)
-        },
+        }
     }
 
     /**
@@ -218,7 +295,7 @@ const UserList = () => {
         setPage(prevPage => ({
             ...prevPage,
             current,
-            size: pageSize,
+            size: pageSize
         }))
         // 存储当前页保存到本地
         dispatch(setCurrent(current))
@@ -232,7 +309,7 @@ const UserList = () => {
             setUserList(mapUserList(res.records))
             setPage(prevPage => ({
                 ...prevPage,
-                total: res.total,
+                total: res.total
             }))
             return
         }
@@ -255,8 +332,8 @@ const UserList = () => {
                 ? [
                       {
                           key: String(single.field),
-                          order: single.order === "descend" ? "desc" : "asc",
-                      },
+                          order: single.order === "descend" ? "desc" : "asc"
+                      }
                   ]
                 : []
         setSortOrders(orders)
@@ -269,7 +346,7 @@ const UserList = () => {
                     setPage(prev => ({
                         ...prev,
                         current: firstPage,
-                        total: res.total,
+                        total: res.total
                     }))
                 }
             )
@@ -284,7 +361,7 @@ const UserList = () => {
      * */
     const onDeleteUser = () => {
         notification.error({
-            message: "做无法实现的梦",
+            message: "做无法实现的梦"
         })
     }
 
@@ -301,7 +378,7 @@ const UserList = () => {
                 )
             )
             notification.success({
-                message: loginEnabled ? "已允许登录" : "已禁止登录",
+                message: loginEnabled ? "已允许登录" : "已禁止登录"
             })
         } catch {
             notification.error({ message: "操作失败" })
@@ -337,7 +414,7 @@ const UserList = () => {
         records.map(item => ({
             ...item,
             key: item.id,
-            age: getAge(item.birthDate),
+            age: getAge(item.birthDate)
         }))
 
     const formatEmpty = (value: any): any => {
@@ -361,7 +438,7 @@ const UserList = () => {
 
             return {
                 ...col,
-                render: value => formatEmpty(value),
+                render: value => formatEmpty(value)
             }
         })
     }
@@ -373,7 +450,7 @@ const UserList = () => {
             width: 120,
             dataIndex: "userName",
             key: "userName",
-            fixed: "left",
+            fixed: "left"
         },
         {
             title: "头像",
@@ -382,50 +459,70 @@ const UserList = () => {
             width: 60,
             render: record => (
                 <Avatar icon={<UserOutlined />} src={withApiPrefix(record?.url)} />
-            ),
+            )
         },
         {
             title: "权限",
             dataIndex: "roles",
             key: "roles",
-            render: TheRoleTag,
+            render: TheRoleTag
+        },
+        {
+            title: "标签",
+            dataIndex: "tags",
+            key: "tags",
+            render: (_, record: any) =>
+                record.tags?.length ? (
+                    <Space wrap size={[4, 4]}>
+                        {record.tags.map(tag => (
+                            <Tag color={tag.color || "blue"} key={tag.id}>
+                                {tag.name}
+                            </Tag>
+                        ))}
+                    </Space>
+                ) : (
+                    "-"
+                )
         },
         {
             title: "登录状态",
             dataIndex: "loginEnabled",
             key: "loginEnabled",
             width: 90,
-            render: (value: boolean | undefined) => (
-                <Tag color={value === false ? "red" : "green"}>
-                    {value === false ? "已禁用" : "正常"}
-                </Tag>
-            ),
+            // 行内开关直接切换禁用登录（受控：成功后才更新本地状态）
+            render: (value: boolean | undefined, record) => (
+                <Switch
+                    checked={value !== false}
+                    checkedChildren="正常"
+                    unCheckedChildren="禁用"
+                    onChange={() => onToggleLogin(record)}
+                />
+            )
         },
         { title: "手机号", dataIndex: "phone", key: "phone" },
         { title: "身份证号", dataIndex: "idCard", key: "idCard", width: 200 },
         { title: "邮箱", dataIndex: "email", key: "email", width: 240 },
-        { title: "出生日期", dataIndex: "birthDate", key: "birthDate" },
-        { title: "性别", dataIndex: "sex", key: "sex" },
+        {
+            title: "性别",
+            dataIndex: "sex",
+            key: "sex",
+            render: (value: string) => <TheSexIcon sex={value} />,
+            width: 60
+        },
         {
             title: "年龄",
             dataIndex: "age",
             key: "age",
             // 服务端排序：后端按出生日期反向换算（年龄升序 = 生日降序）
             sorter: true,
+            width: 80
         },
         { title: "星座", dataIndex: "constellation", key: "constellation" },
-        {
-            title: "注册时间",
-            dataIndex: "createTime",
-            key: "createTime",
-            // 服务端排序：后端按 create_time 排序
-            sorter: true,
-        },
         {
             title: "签名",
             dataIndex: "signature",
             key: "signature",
-            ellipsis: true,
+            ellipsis: true
         },
         { title: "省/自治区", dataIndex: "province", key: "province" },
         { title: "市", dataIndex: "city", key: "city" },
@@ -434,11 +531,18 @@ const UserList = () => {
             title: "详细地址",
             dataIndex: "address",
             key: "address",
-            ellipsis: true,
+            ellipsis: true
         },
         { title: "学历", dataIndex: "education", key: "education" },
         { title: "院校", dataIndex: "school", key: "school" },
         { title: "专业", dataIndex: "major", key: "major" },
+        {
+            title: "注册时间",
+            dataIndex: "createTime",
+            key: "createTime",
+            // 服务端排序：后端按 create_time 排序
+            sorter: true
+        },
         {
             title: "操作",
             key: "operation",
@@ -449,10 +553,10 @@ const UserList = () => {
                     record={record}
                     handleOpenModal={handleOpenModal}
                     setCheckRole={setCheckRole}
-                    onToggleLogin={onToggleLogin}
+                    onSetTags={onSetTags}
                 />
-            ),
-        },
+            )
+        }
     ])
 
     return (
@@ -461,6 +565,7 @@ const UserList = () => {
                 <TheSearch
                     onSearchUserInput={onSearchUserInput}
                     onResetUserInput={onResetUserInput}
+                    tagList={tagList}
                 ></TheSearch>
             </Card>
             <Card
@@ -486,7 +591,7 @@ const UserList = () => {
                     rowSelection={rowSelection}
                     columns={columns}
                     dataSource={userList}
-                    scroll={{ y: 305, x: 3500 }}
+                    scroll={{ y: 305, x: 3600 }}
                     size={"small"}
                     onChange={onTableChange}
                     pagination={{
@@ -497,7 +602,7 @@ const UserList = () => {
                         total: page.total,
                         showQuickJumper: true,
                         showTotal: total => `总数：${total}条`,
-                        onChange: onChange,
+                        onChange: onChange
                     }}
                 />
             </Card>
@@ -522,6 +627,26 @@ const UserList = () => {
                         ))}
                     </Row>
                 </Checkbox.Group>
+            </Modal>
+            <Modal
+                title="标签管理"
+                open={openTagModal}
+                onOk={onSaveUserTags}
+                onCancel={() => setOpenTagModal(false)}
+            >
+                <Select
+                    mode="multiple"
+                    style={{ width: "100%" }}
+                    placeholder="请选择标签"
+                    value={checkTags}
+                    onChange={onChangeTag}
+                    options={tagList.map(item => ({
+                        label: item.name,
+                        value: item.id
+                    }))}
+                    optionFilterProp="label"
+                    tagRender={renderTagOption}
+                />
             </Modal>
         </>
     )

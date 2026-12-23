@@ -1,4 +1,4 @@
-import { UserInfoType } from "@/typing";
+import { UserInfoType, TagType } from "@/typing";
 import React from "react";
 import {
   ProFormText,
@@ -10,6 +10,8 @@ import {
 interface PropsType {
   onSearchUserInput: (e: UserInfoType) => void
   onResetUserInput: () => void
+  /** 全部标签（下拉选项数据源，由父组件传入避免重复请求） */
+  tagList?: TagType[]
 }
 
 const constellationEnum = {
@@ -65,7 +67,7 @@ const provinceEnum = {
 };
 
 const TheSearch = (props: PropsType): React.ReactElement => {
-  const { onSearchUserInput, onResetUserInput } = props;
+  const { onSearchUserInput, onResetUserInput, tagList } = props;
 
   /**
   * 搜索用户
@@ -113,6 +115,14 @@ const TheSearch = (props: PropsType): React.ReactElement => {
         <ProFormText name="idCard"
                      label="身份证号" />
           <ProFormDatePicker.Year name="birthYear" label="年" />
+        <ProFormSelect name="tagId"
+                       label="标签"
+                       showSearch
+                       placeholder="请选择标签"
+                       options={ (tagList ?? []).map(item => ({
+                           label: item.name,
+                           value: item.id,
+                       })) } />
       </QueryFilter>
     </>
   )

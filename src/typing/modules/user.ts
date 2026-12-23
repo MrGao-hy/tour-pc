@@ -1,4 +1,4 @@
-import { RoleType } from "@/typing";
+import { RoleType, TagType } from "@/typing";
 
 type UserVo = {
   /**
@@ -51,7 +51,7 @@ export type ImageType = {
 
 /** 列表排序项：key 为后端白名单字段（age 按出生日期换算，createTime 注册时间） */
 export type PageOrderType = {
-  key: "age" | "createTime";
+  key: string;
   order: "asc" | "desc";
 }
 
@@ -104,8 +104,12 @@ interface UserInfoType extends UserVo, UserIdVo {
   douyinId?: string;
   /** 是否允许登录（false 时登录返回 40007） */
   loginEnabled?: boolean;
+  /** 标签（搜索用：传标签 id，按标签过滤用户） */
+  tagId?: string;
   /** 权限管理 */
   roles?: RoleType[];
+  /** 标签 */
+  tags?: TagType[];
 }
 
 interface UserLoginType extends UserVo {
@@ -161,5 +165,5 @@ export type {
   UserLoginType,
   UserInfoType,
   ShareFile,
-  ShareGroup,
+  ShareGroup
 }
