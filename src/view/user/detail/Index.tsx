@@ -1,5 +1,6 @@
 import { getUserInfoApi } from "@/api";
 import TheRoleTag from "@/components/TheRoleTag/TheRoleTag";
+import TheSexIcon from "@/components/TheSexIcon/TheSexIcon";
 import { UserInfoType } from "@/typing";
 import { UserOutlined } from "@ant-design/icons";
 import {Avatar, Button, Card, Descriptions, Divider, Image, Input, Space, Tag, Typography} from "antd";
@@ -31,7 +32,7 @@ const UserDetail = () => {
                     style={ { marginBottom: 32 } }
                     column={ 4 }>
         <Descriptions.Item label="用户姓名">{ userDetail.userName }</Descriptions.Item>
-        <Descriptions.Item label="性别">{ userDetail.sex }</Descriptions.Item>
+        <Descriptions.Item label="性别"><TheSexIcon sex={ userDetail.sex } /></Descriptions.Item>
         <Descriptions.Item label="年龄">{ getAge(userDetail.birthDate) }</Descriptions.Item>
         <Descriptions.Item label="出生日期">{ userDetail.birthDate }</Descriptions.Item>
         <Descriptions.Item label="联系电话">{ userDetail.phone }</Descriptions.Item>
