@@ -3,7 +3,7 @@ import { ConfigType } from "@/typing";
 const config: ConfigType = {
   // 应用信息
   app: {
-    name: "后台管理系统",
+    name: "后台管理系统"
   },
   // 请求配置
   api: {
@@ -23,8 +23,8 @@ const config: ConfigType = {
       502: "网络错误",
       503: "服务不可用",
       504: "网络超时",
-      505: "HTTP版本不受支持",
-    },
+      505: "HTTP版本不受支持"
+    }
   },
   themeColors: [
     "#1677ff",
@@ -35,18 +35,18 @@ const config: ConfigType = {
     "#00b96b",
     "#7cb305",
     "#13c2c2",
-    "#d6a01d",
+    "#d6a01d"
   ],
   roleColor: {
     admin: "#d6a01d",
     manager: "#f50",
     vip: "#FF0000",
-    normal: "#2db7f5",
+    normal: "#2db7f5"
   },
-  pageSize: 10,
+  pageSize: 20,
   prefix: "hy_",
   iv: "QWERTYUIOPASDFGHJKLZXCVBNM_1234567890==",
-  fixedWidth: 1200,
+  fixedWidth: 1200
 };
 
 export default config;
